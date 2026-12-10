@@ -35,6 +35,14 @@
   .three .score { top: 8px; right: 8px; bottom: auto; width: 32px; height: 32px; font-size: 13px; line-height: 32px; }
   .links { display: flex; flex-wrap: wrap; gap: 8px; }
 </style>
+<script type="module">
+  import { analytics } from "https://esm.sh/@heycatch/sdk@0.8.6";
+  analytics.init({
+    projectKey: "hck_pk_D66A5opoh7z4lXiLBcz-D2A_7ObPtXeG",
+    install: { framework: "web", agent: "claude-code" },
+    requestBatching: false,
+  });
+</script>
 </head>
 <body>
 <header class="bar">

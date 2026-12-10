@@ -14,6 +14,14 @@
     a { color: inherit; }
     nav { display: flex; gap: 16px; margin-top: 28px; }
   </style>
+<script type="module">
+  import { analytics } from "https://esm.sh/@heycatch/sdk@0.8.6";
+  analytics.init({
+    projectKey: "hck_pk_D66A5opoh7z4lXiLBcz-D2A_7ObPtXeG",
+    install: { framework: "web", agent: "claude-code" },
+    requestBatching: false,
+  });
+</script>
 </head>
 <body>
   <main>

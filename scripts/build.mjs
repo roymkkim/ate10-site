@@ -118,6 +118,14 @@ ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitt
 <link rel="apple-touch-icon" href="${root}assets/icon.png">
 <link rel="preload" href="${root}fonts/GeneralSans-Medium.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}assets/site.css">
+<script type="module">
+  import { analytics } from "https://esm.sh/@heycatch/sdk@0.8.6";
+  analytics.init({
+    projectKey: "hck_pk_D66A5opoh7z4lXiLBcz-D2A_7ObPtXeG",
+    install: { framework: "web", agent: "claude-code" },
+    requestBatching: false,
+  });
+</script>
 ${extra}
 </head>
 <body>
