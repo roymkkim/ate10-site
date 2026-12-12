@@ -318,8 +318,8 @@ function royPage(mine) {
     `<main>
 <section class="bio">
   <div class="me"><img src="${esc(ROY.face)}" alt="Roy Kim"><div><h1>Roy Kim</h1><p>@${ROY.handle}</p></div></div>
-  <p>Camera eats first: I photograph every plate before I eat it. I built Ate10 to keep those dishes, the plate, not just the place, and to see what people near me are actually ordering. Every dish gets a score out of 10.</p>
-  <p>It's just me building it, so I read everything you send.</p>
+  <p>Camera eats first. I take a photo of every dish before I dig in, so I built Ate10 to remember what I ate, not just where. It’s a place to rate dishes out of 10, discover what people nearby are actually eating, and find your next great bite.</p>
+  <p>I’m building Ate10 on my own, so every piece of feedback goes directly to me.</p>
   <div class="links">
     <a class="btn" href="social.ate://u/${ROY.handle}">Open @${ROY.handle} in Ate10</a>
     <a class="btn" href="https://www.instagram.com/kyvmmy/" target="_blank" rel="noopener">Instagram</a>
