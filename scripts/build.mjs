@@ -6,7 +6,7 @@
 //   node scripts/build.mjs --data rows.json  (from a saved copy of the view's rows)
 //
 // What it writes (and rewrites in full each time, so a post taken down disappears): index.html, city/*, dish/*,
-// sitemap.xml. Everything else in the repo (privacy, terms, support, 404, the app-link file) it leaves alone.
+// u/roy (Roy's page), sitemap.xml. Everything else in the repo (privacy, terms, support, 404, the app-link file) it leaves alone.
 
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -266,6 +266,92 @@ ${more.length ? `<h2>More in ${esc(p.city)}</h2>${grid(more, root)}` : ""}
   );
 }
 
+
+// MARK: Roy's page (/u/roy)
+// The maker's own page: a few lines about Ate10, then everything he's posted that web_feed shows (real restaurants
+// only), best first, one city at a time. web_feed carries no account, so his posts are the ones whose photo sits in
+// his photo folder (photos/<his user id>/...).
+
+const ROY = {
+  id: "62fe0a17-07b1-4a68-be07-1de2fc736312",
+  handle: "roy",
+  face: "https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/12bae909-c2fb-492e-834d-b3e5c5728b80.jpg",
+};
+
+const best = (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || String(b.at).localeCompare(String(a.at));
+
+function royPage(mine) {
+  const root = "../../";
+  const groups = new Map();
+  for (const p of [...mine].sort(best)) {
+    const key = cityKey(p);
+    if (!groups.has(key)) groups.set(key, { key, name: p.city, posts: [] });
+    groups.get(key).posts.push(p);
+  }
+  // Los Angeles first (home), then the rest by how much he's had there.
+  const cities = [...groups.values()].sort((a, b) => (b.key === "los-angeles-ca") - (a.key === "los-angeles-ca") || b.posts.length - a.posts.length || a.name.localeCompare(b.name));
+  const first = cities[0];
+  const top = [...mine].sort(best)[0];
+  return (
+    head({
+      title: "Roy Kim (@roy) · Ate10",
+      description: `Everything Roy Kim, who makes Ate10, has eaten and rated: ${mine.length} dishes${first ? `, best first, from ${cities.slice(0, 3).map((c) => c.name).join(", ")}` : ""}.`,
+      path: `/u/${ROY.handle}`,
+      image: top?.photo,
+      root,
+      appArg: `${SITE}/u/${ROY.handle}`,
+      extra: `<style>
+  .me { display: flex; align-items: center; gap: 16px; padding-top: 28px; }
+  .me img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; box-shadow: inset 0 0 0 1px var(--line); background: var(--soft); }
+  .me h1 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; }
+  .me p { margin: 2px 0 0; color: var(--ink2); }
+  .bio { max-width: 40em; }
+  .bio p { margin: 16px 0 0; font-size: 17px; line-height: 1.5; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .grid[hidden] { display: none; }
+  .had { margin: 36px 0 0; font-size: 20px; font-weight: 600; }
+  .chips button { flex: none; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--soft); color: inherit; font: inherit; font-weight: 500; font-size: 14px; white-space: nowrap; cursor: pointer; }
+  .chips button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .chips button small { font-size: inherit; opacity: .6; margin-left: 4px; }
+</style>`,
+    }) +
+    `<main>
+<section class="bio">
+  <div class="me"><img src="${esc(ROY.face)}" alt="Roy Kim"><div><h1>Hi, I'm Roy.</h1><p>@${ROY.handle} · I make Ate10, in Los Angeles.</p></div></div>
+  <p>Camera eats first: I photograph every plate before I eat it. I built Ate10 to keep those dishes, the plate, not just the place, and to see what people near me are actually ordering. Every dish gets a score out of 10.</p>
+  <p>It's just me building it, so I read everything you send.</p>
+  <div class="links">
+    <a class="btn" href="social.ate://u/${ROY.handle}">Open @${ROY.handle} in Ate10</a>
+    <a class="btn" href="https://www.instagram.com/kyvmmy/" target="_blank" rel="noopener">Instagram</a>
+    <a class="btn" href="https://www.tiktok.com/@ate10.com" target="_blank" rel="noopener">TikTok</a>
+    <a class="btn" href="mailto:support@ate10.com?subject=Hi%20Roy">Email me</a>
+  </div>
+</section>
+<h2 class="had">Everything I've had, best first</h2>
+<nav class="chips" aria-label="Cities">${cities
+      .map((c) => `<button type="button" data-city="${c.key}" aria-pressed="${c === first}">${esc(c.name)}<small>${c.posts.length}</small></button>`)
+      .join("")}</nav>
+${cities.map((c) => `<div class="grid" data-city="${c.key}"${c === first ? "" : " hidden"}>${c.posts.map((p) => tile(p, root)).join("")}</div>`).join("\n")}
+</main>
+<script>
+  // City chips: show that city's dishes (each city's grid is laid out on its own by site.js).
+  (function () {
+    var chips = document.querySelectorAll(".chips button"), grids = document.querySelectorAll(".grid[data-city]");
+    function pick(key) {
+      chips.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.city === key)); });
+      grids.forEach(function (g) { g.hidden = g.dataset.city !== key; });
+      window.dispatchEvent(new Event("resize"));
+    }
+    chips.forEach(function (b) { b.addEventListener("click", function () { pick(b.dataset.city); history.replaceState(null, "", "#" + b.dataset.city); }); });
+    var asked = location.hash.slice(1);
+    if (asked && document.querySelector('.grid[data-city="' + asked + '"]')) pick(asked);
+  })();
+</script>
+` +
+    foot(root)
+  );
+}
+
 // MARK: Build
 
 async function main() {
@@ -303,10 +389,18 @@ async function main() {
     await writeFile(join(ROOT, "dish", d.id, "index.html"), dishPage(d, more));
   }
 
+  // Roy's page, from his own posts (kept as it is if none come through, so it's never emptied).
+  const mine = posts.filter((p) => p.photo.includes(`/photos/${ROY.id}/`));
+  if (mine.length) {
+    await mkdir(join(ROOT, "u", ROY.handle), { recursive: true });
+    await writeFile(join(ROOT, "u", ROY.handle, "index.html"), royPage(mine));
+  }
+
   const latest = (list) => list.map((p) => p.at).sort().pop();
   const urls = [
     { loc: "/", at: latest(posts) },
     ...cities.map((c) => ({ loc: `/city/${c.key}/`, at: latest(c.posts) })),
+    ...(mine.length ? [{ loc: `/u/${ROY.handle}`, at: latest(mine) }] : []),
     ...[...byDish.values()].map((d) => ({ loc: `/dish/${d.id}/`, at: latest(d.posts) })),
   ];
   await writeFile(
@@ -315,7 +409,7 @@ async function main() {
       .map((u) => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${u.at.slice(0, 10)}</lastmod></url>`)
       .join("\n")}\n</urlset>\n`,
   );
-  console.log(`Built ${posts.length} posts, ${byDish.size} dishes, ${cities.length} cities.`);
+  console.log(`Built ${posts.length} posts, ${byDish.size} dishes, ${cities.length} cities, ${mine.length} on Roy's page.`);
 }
 
 main().catch((e) => {
