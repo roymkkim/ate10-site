@@ -301,9 +301,9 @@ function royPage(mine) {
       root,
       appArg: `${SITE}/u/${ROY.handle}`,
       extra: `<style>
-  .me { display: flex; align-items: center; gap: 16px; padding-top: 28px; }
-  .me img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; box-shadow: inset 0 0 0 1px var(--line); background: var(--soft); }
-  .me h1 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; }
+  .me { display: flex; align-items: center; gap: 12px; padding-top: 28px; }
+  .me img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; box-shadow: inset 0 0 0 1px var(--line); background: var(--soft); }
+  .me h1 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
   .me p { margin: 2px 0 0; color: var(--ink2); }
   .bio { max-width: 40em; }
   .bio > p { margin: 16px 0 0; font-size: 17px; line-height: 1.5; }
