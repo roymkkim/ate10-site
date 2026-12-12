@@ -306,7 +306,7 @@ function royPage(mine) {
   .me h1 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; }
   .me p { margin: 2px 0 0; color: var(--ink2); }
   .bio { max-width: 40em; }
-  .bio p { margin: 16px 0 0; font-size: 17px; line-height: 1.5; }
+  .bio > p { margin: 16px 0 0; font-size: 17px; line-height: 1.5; }
   .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
   .grid[hidden] { display: none; }
   .had { margin: 36px 0 0; font-size: 20px; font-weight: 600; }
@@ -317,7 +317,7 @@ function royPage(mine) {
     }) +
     `<main>
 <section class="bio">
-  <div class="me"><img src="${esc(ROY.face)}" alt="Roy Kim"><div><h1>Hi, I'm Roy.</h1><p>@${ROY.handle} · I make Ate10, in Los Angeles.</p></div></div>
+  <div class="me"><img src="${esc(ROY.face)}" alt="Roy Kim"><div><h1>Roy Kim</h1><p>@${ROY.handle}</p></div></div>
   <p>Camera eats first: I photograph every plate before I eat it. I built Ate10 to keep those dishes, the plate, not just the place, and to see what people near me are actually ordering. Every dish gets a score out of 10.</p>
   <p>It's just me building it, so I read everything you send.</p>
   <div class="links">
