@@ -307,7 +307,6 @@ function royPage(mine) {
   .me p { margin: 2px 0 0; color: var(--ink2); }
   .bio { max-width: 40em; }
   .bio > p { margin: 16px 0 0; font-size: 17px; line-height: 1.5; }
-  .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
   .grid[hidden] { display: none; }
   .had { margin: 36px 0 0; font-size: 20px; font-weight: 600; }
   .chips button { flex: none; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--soft); color: inherit; font: inherit; font-weight: 500; font-size: 14px; white-space: nowrap; cursor: pointer; }
@@ -319,12 +318,6 @@ function royPage(mine) {
 <section class="bio">
   <div class="me"><img src="${esc(ROY.face)}" alt="Roy Kim"><div><h1>Roy Kim</h1><p>@${ROY.handle}</p></div></div>
   <p>Camera eats first. I take a photo of every dish before I dig in, so I built Ate10 to remember what I ate, not just where. It’s a place to rate dishes out of 10, discover what people nearby are actually eating, and find your next great bite.</p>
-  <div class="links">
-    <a class="btn" href="social.ate://u/${ROY.handle}">Open @${ROY.handle} in Ate10</a>
-    <a class="btn" href="https://www.instagram.com/kyvmmy/" target="_blank" rel="noopener">Instagram</a>
-    <a class="btn" href="https://www.tiktok.com/@ate10.com" target="_blank" rel="noopener">TikTok</a>
-    <a class="btn" href="mailto:support@ate10.com?subject=Hi%20Roy">Email me</a>
-  </div>
 </section>
 <h2 class="had">Everything I've had, best first</h2>
 <nav class="chips" aria-label="Cities">${cities
