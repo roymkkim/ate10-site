@@ -344,6 +344,151 @@ ${cities.map((c) => `<div class="grid" data-city="${c.key}"${c === first ? "" : 
   );
 }
 
+
+// MARK: The new city page (preview, /preview/<city>/)
+// A white, quieter take on a city's page: it opens on a globe of the feed's own photos turning, with "People are
+// eating n dishes in x cities.", then the globe spins out (faster and larger as it fades) and the feed rises in under
+// the title. Not indexed or linked while it's a preview; the city's real page stays as it is.
+
+function previewPage(c, posts, cities, all) {
+  const root = "../../";
+  const n = all.length, x = cities.length;
+  const line = `People are eating ${n.toLocaleString("en-US")} dishes in ${x} ${x === 1 ? "city" : "cities"}.`;
+  // The globe: this city's newest photos first, then everywhere's, 48 in all (each a real post's photo).
+  const seen = new Set(), faces = [];
+  for (const p of [...posts, ...all]) {
+    if (faces.length >= 48) break;
+    if (seen.has(p.photo)) continue;
+    seen.add(p.photo);
+    faces.push(p.photo);
+  }
+  return (
+    head({
+      title: `Best dishes in ${c.name} · Ate10`,
+      description: `${posts.length} dishes rated in ${c.name} on Ate10.`,
+      path: `/preview/${c.key}/`,
+      image: posts[0]?.photo,
+      root,
+      extra: `<meta name="robots" content="noindex">
+<style>
+  :root { --paper: #fff; --soft: #f2f2f2; }
+  body { background: #fff; }
+  .bar { background: #fff; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .lead { padding: 40px 0 8px; }
+  .lead h1 { margin: 0; max-width: 16em; text-wrap: balance; font-size: 28px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; }
+  .cities { display: flex; gap: 20px; overflow-x: auto; padding: 20px 0 24px; scrollbar-width: none; font-size: 15px; }
+  .cities::-webkit-scrollbar { display: none; }
+  .cities a { flex: none; color: var(--ink3); text-decoration: none; white-space: nowrap; }
+  .cities a[aria-current] { color: var(--ink); }
+  .tile .cap { padding: 48px 54px 12px 14px; background: linear-gradient(transparent, rgba(0,0,0,.42)); }
+  .tile .cap b { font-weight: 500; }
+  .foot { color: var(--ink3); }
+  @media (min-width: 720px) { .lead { padding-top: 64px; } .lead h1 { font-size: 40px; } }
+
+  /* The intro: white, the globe in the middle, the line under it. */
+  .intro2 { position: fixed; inset: 0; z-index: 30; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; padding: 24px; }
+  .intro2[hidden] { display: none; }
+  .stage { width: var(--d); height: var(--d); perspective: 900px; --d: min(76vw, 360px); }
+  .globe { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; will-change: transform; }
+  .globe img { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; object-fit: cover;
+    background: var(--soft); backface-visibility: hidden; -webkit-backface-visibility: hidden; opacity: 0; transition: opacity .4s; --s: calc(var(--d) * .24); }
+  .globe img.on { opacity: 1; }
+  .intro2 h1 { margin: 0; max-width: 16em; text-wrap: balance; font-size: 28px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-align: center; transform-origin: 0 0; }
+  @media (min-width: 720px) { .intro2 h1 { font-size: 40px; } }
+  /* While the intro plays, the feed waits under it; then it rises in, tile by tile. */
+  .waiting .lead h1, .waiting .grid .tile, .waiting .cities { opacity: 0; }
+  .rise { animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .intro2 { display: none; } .waiting .lead h1, .waiting .grid .tile, .waiting .cities { opacity: 1; } }
+</style>`,
+    }) +
+    `<div class="intro2" id="intro" aria-hidden="true">
+  <div class="stage"><div class="globe" id="globe">${faces.map((f) => `<img src="${esc(f)}" alt="" decoding="async">`).join("")}</div></div>
+  <h1>${esc(line)}</h1>
+</div>
+<main>
+<section class="lead"><h1>${esc(line)}</h1></section>
+<nav class="cities" aria-label="Cities"><a href="${root}">Everywhere</a>${cities
+      .map((k) => `<a href="${root}${k.key === c.key ? "preview" : "city"}/${k.key}/"${k.key === c.key ? ' aria-current="page"' : ""}>${esc(k.city)}</a>`)
+      .join("")}</nav>
+${grid(posts, root)}
+</main>
+<script>
+{
+  const intro = document.getElementById("intro"), globe = document.getElementById("globe");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const doc = document.documentElement;
+  if (reduce) { intro.hidden = true; }
+  else {
+    doc.classList.add("waiting");
+    // Photos on a sphere (a Fibonacci spiral: evenly spread, no seams), each facing out.
+    const imgs = [...globe.querySelectorAll("img")], N = imgs.length, golden = Math.PI * (3 - Math.sqrt(5));
+    const R = () => globe.clientWidth * .5;
+    const place = () => imgs.forEach((im, i) => {
+      const y = 1 - 2 * (i + .5) / N, lat = Math.asin(y) * 180 / Math.PI, lon = (i * golden * 180 / Math.PI) % 360;
+      im.style.transform = "rotateY(" + lon + "deg) rotateX(" + lat + "deg) translateZ(" + R() + "px)";
+    });
+    place();
+    addEventListener("resize", place);
+    imgs.forEach((im) => { if (im.complete && im.naturalWidth) im.classList.add("on"); else im.addEventListener("load", () => im.classList.add("on")); });
+
+    // The spin: in fast and settling (a flick slowing down), a beat of cruising, then out: faster, larger, gone.
+    const IN = 1600, HOLD = 900, OUT = 1000;
+    const ease = (t) => 1 - Math.pow(1 - t, 3), easeIn = (t) => t * t * t;
+    let angle = 0, last = performance.now(), start = last, out = 0, done = false;
+    const tilt = -14;
+    function frame(now) {
+      const dt = Math.min(48, now - last) / 1000; last = now;
+      const t = now - start;
+      let v;   // degrees a second
+      if (t < IN) v = 40 + 560 * (1 - ease(t / IN));
+      else if (t < IN + HOLD) v = 40;
+      else { out = Math.min(1, (t - IN - HOLD) / OUT); v = 40 + 900 * easeIn(out); }
+      angle += v * dt;
+      const scale = 1 + 2.4 * easeIn(out);
+      globe.style.transform = "scale(" + scale + ") rotateX(" + tilt + "deg) rotateY(" + angle + "deg)";
+      globe.style.opacity = String(1 - ease(Math.max(0, (out - .25) / .75)));
+      if (out > .2 && !reveal.started) reveal();
+      if (!done) requestAnimationFrame(frame);
+    }
+    // As the globe spins out, the line lifts toward the page's title and hands over to it, and the feed rises in
+    // under it, tile by tile, from the top.
+    function reveal() {
+      reveal.started = true;
+      const from = intro.querySelector("h1"), to = document.querySelector(".lead h1");
+      const lift = to.getBoundingClientRect().top - from.getBoundingClientRect().top;
+      from.style.transition = "transform .7s cubic-bezier(.65,0,.25,1), opacity .45s .15s";
+      from.style.transform = "translateY(" + lift + "px)";
+      from.style.opacity = "0";
+      intro.style.transition = "background-color .5s .25s";
+      intro.style.backgroundColor = "rgba(255,255,255,0)";
+      intro.style.pointerEvents = "none";
+      setTimeout(() => {
+        doc.classList.remove("waiting");
+        to.classList.add("rise");
+        document.querySelector(".cities").classList.add("rise");
+        document.querySelector(".cities").style.animationDelay = "60ms";
+        const at = (el) => el.getBoundingClientRect();
+        const tiles = [...document.querySelectorAll(".grid .tile")]
+          .filter((el) => at(el).top < innerHeight + 200)
+          .sort((p, q) => at(p).top - at(q).top || at(p).left - at(q).left);
+        tiles.forEach((el, i) => { el.style.animationDelay = (120 + i * 45) + "ms"; el.classList.add("rise"); });
+      }, 300);
+      setTimeout(() => { intro.hidden = true; done = true; }, 1100);
+    }
+    // A tap or a key skips straight to the feed.
+    const skip = () => { if (!reveal.started) { start = performance.now() - IN - HOLD - OUT * .35; } };
+    intro.addEventListener("pointerdown", skip);
+    addEventListener("keydown", skip, { once: true });
+    requestAnimationFrame(frame);
+  }
+}
+</script>
+` +
+    foot(root)
+  );
+}
+
 // MARK: Build
 
 async function main() {
@@ -373,6 +518,12 @@ async function main() {
   for (const c of cities) {
     await mkdir(join(ROOT, "city", c.key), { recursive: true });
     await writeFile(join(ROOT, "city", c.key, "index.html"), cityPage(c, c.posts, cities));
+  }
+  // The new city page, as a preview (Los Angeles for now).
+  await rm(join(ROOT, "preview"), { recursive: true, force: true });
+  for (const c of cities.filter((k) => k.key === "los-angeles-ca")) {
+    await mkdir(join(ROOT, "preview", c.key), { recursive: true });
+    await writeFile(join(ROOT, "preview", c.key, "index.html"), previewPage(c, c.posts, cities, posts));
   }
   for (const d of byDish.values()) {
     const key = cityKey(d.posts[0]);

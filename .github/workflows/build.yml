@@ -29,7 +29,7 @@ jobs:
       - run: node scripts/build.mjs
       - name: Commit what changed
         run: |
-          git add -A index.html city dish u/roy sitemap.xml
+          git add -A index.html city dish preview u/roy sitemap.xml
           if git diff --cached --quiet; then
             echo "No changes."
             exit 0
