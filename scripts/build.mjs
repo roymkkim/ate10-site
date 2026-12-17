@@ -430,22 +430,19 @@ function previewPage(c, posts, cities, all) {
 <style>
   :root { --paper: #fff; --soft: #f2f2f2; }${BALL_CSS}
   body { background: #fff; }
-  /* The bar: just the wordmark, centred. The App Store badge sits under the title instead, where the page asks for it. */
-  .bar { justify-content: center; background: #fff; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding-top: calc(env(safe-area-inset-top) + 14px); padding-bottom: 14px; }
+  /* The bar: just the wordmark, centred (the App Store badge is the feed's first tile). */
+  .bar { justify-content: center; background: linear-gradient(#fff 55%, rgba(255,255,255,.9) 72%, rgba(255,255,255,0)); border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none;
+    padding-top: calc(env(safe-area-inset-top) + 14px); padding-bottom: 30px; margin-bottom: -16px; }   /* a white scrim: the feed fades out under it, no hard edge */
   /* One rhythm, in steps of 8: the bar to the title 40 (56 wide), the title to the cities 16, the cities to the
      feed 24 (32 wide), the cities' own line box kept tight so each gap is what it says. */
   .lead { padding: 48px 0 0; text-align: center; }
-  /* The App Store badge floats at the bottom, centred over the feed, from the moment the title scrolls away (on
-     a computer, smaller, in the corner). It slides up into place and back down when you're at the top again. */
-  .get { position: fixed; z-index: 15; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); line-height: 0; border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.18), 0 1px 3px rgba(0,0,0,.12); transform: translate(-50%, calc(100% + 56px)); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
-  .get img { height: 48px; width: auto; }
-  .get.up { transform: translate(-50%, 0); }
-  @media (min-width: 720px) {
-    .get { left: auto; right: 28px; bottom: 28px; transform: translateY(calc(100% + 56px)); }
-    .get img { height: 40px; }
-    .get.up { transform: none; }
-  }
+  /* The first tile is Ate10's own: the app icon, a line, the App Store badge, on the feed's soft grey. */
+  .tile.app { display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 3 / 4; padding: 18px; background: var(--soft); color: var(--ink); }
+  .tile.app .icon { width: 52px; height: 52px; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+  .tile.app p { margin: 0; font-size: 19px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-wrap: balance; }
+  .tile.app .get { display: inline-block; margin-top: 14px; line-height: 0; }
+  .tile.app .get img { height: 40px; width: auto; }
+  @media (min-width: 720px) { .tile.app { padding: 22px; } .tile.app p { font-size: 22px; } }
   .lead h1 { margin: 0 auto; max-width: 14em; text-wrap: balance; font-size: 30px; line-height: 1.08; font-weight: 500; letter-spacing: -.028em; }
   .cities { display: flex; justify-content: safe center; gap: 22px; overflow-x: auto; margin: 24px 0; padding: 0; line-height: 20px; scrollbar-width: none; font-size: 15px; letter-spacing: -.005em; }
   .cities::-webkit-scrollbar { display: none; }
@@ -496,15 +493,9 @@ function previewPage(c, posts, cities, all) {
 <nav class="cities" aria-label="Cities"><a href="${root}">Everywhere</a>${cities
       .map((k) => `<a href="${root}${k.key === c.key ? "preview" : "city"}/${k.key}/"${k.key === c.key ? ' aria-current="page"' : ""}>${esc(k.city)}</a>`)
       .join("")}</nav>
-${grid(posts, root, true)}
+${grid(posts, root, true).replace('<div class="grid" id="grid">', `<div class="grid" id="grid"><div class="tile app" data-a="0.75"><img class="icon" src="${root}assets/icon.png" alt="" width="52" height="52"><div><p>Rate every dish you eat, out of 10.</p><a class="get" href="${APP_URL}" target="_blank" rel="noopener">${badge()}</a></div></div>`)}
 </main>
-<a class="get" id="get" href="${APP_URL}" target="_blank" rel="noopener">${badge()}</a>
 <script>${BALL_JS}
-{
-  // The floating badge: up once the title has scrolled out of sight (and the intro is done), down at the top.
-  const get = document.getElementById("get"), title = document.querySelector(".lead h1");
-  new IntersectionObserver(([e]) => get.classList.toggle("up", !e.isIntersecting && e.boundingClientRect.top < 0)).observe(title);
-}
 {
   // The intro's numbers count up from 0 over a second and a half, quick at first and easing into their figures.
   const nums = [...document.querySelectorAll(".cloud .num")];
@@ -537,7 +528,7 @@ ${grid(posts, root, true)}
     // so they float in the cloud first, then others from everywhere fill it out.
     addEventListener("DOMContentLoaded", () => {
       const tiles = [...document.querySelectorAll(".grid .tile")];
-      const inView = tiles.filter((t) => t.getBoundingClientRect().top < innerHeight);
+      const inView = tiles.filter((t) => !t.classList.contains("app") && t.getBoundingClientRect().top < innerHeight);
       const items = inView.map((t) => ({ src: t.querySelector("img").currentSrc || t.querySelector("img").src, a: parseFloat(t.dataset.a) || 1, tile: t }))
         .concat(extra.map((src) => ({ src, a: 1 })));
       const N = Math.min(items.length, innerWidth < 720 ? 30 : 42);
