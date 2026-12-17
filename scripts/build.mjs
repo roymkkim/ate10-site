@@ -375,29 +375,28 @@ function previewPage(c, posts, cities, all) {
   :root { --paper: #fff; --soft: #f2f2f2; }
   body { background: #fff; }
   .bar { background: #fff; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .lead { padding: 40px 0 8px; }
-  .lead h1 { margin: 0; max-width: 16em; text-wrap: balance; font-size: 28px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; }
-  .cities { display: flex; gap: 20px; overflow-x: auto; padding: 20px 0 24px; scrollbar-width: none; font-size: 15px; }
+  .lead { padding: 48px 0 4px; text-align: center; }
+  .lead h1 { margin: 0 auto; max-width: 14em; text-wrap: balance; font-size: 32px; line-height: 1.08; font-weight: 500; letter-spacing: -.03em; }
+  .cities { display: flex; justify-content: safe center; gap: 22px; overflow-x: auto; padding: 22px 0 32px; scrollbar-width: none; font-size: 15px; letter-spacing: -.005em; }
   .cities::-webkit-scrollbar { display: none; }
   .cities a { flex: none; color: var(--ink3); text-decoration: none; white-space: nowrap; }
   .cities a[aria-current] { color: var(--ink); }
   .tile .cap { padding: 48px 54px 12px 14px; background: linear-gradient(transparent, rgba(0,0,0,.42)); }
   .tile .cap b { font-weight: 500; }
   .foot { color: var(--ink3); }
-  @media (min-width: 720px) { .lead { padding-top: 64px; } .lead h1 { font-size: 40px; } }
+  @media (min-width: 720px) { .lead { padding-top: 88px; } .lead h1 { font-size: 56px; } .cities { padding-bottom: 44px; } }
 
   /* The intro: the line in the middle, the photos floating round it in 3D. */
   .cloud { position: fixed; inset: 0; z-index: 30; background: #fff; overflow: hidden; perspective: 1100px; touch-action: none; cursor: pointer; }
   .cloud[hidden] { display: none; }
   .space { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
-  .space img { position: absolute; object-fit: cover; background: var(--soft); opacity: 0; transition: opacity .5s; will-change: transform; }
-  .space img.on { opacity: var(--o, 1); transition: none; }
+  .space img { position: absolute; object-fit: cover; background: var(--soft); will-change: transform; }
   .cloud h1 { position: absolute; left: 50%; top: 50%; width: min(16em, calc(100vw - 48px)); margin: 0; transform: translate(-50%, -50%);
-    font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-align: center; text-wrap: balance; }
+    font-size: 32px; line-height: 1.08; font-weight: 500; letter-spacing: -.03em; text-align: center; text-wrap: balance; transform-origin: 50% 0; }
   .cloud .hint { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 28px); transform: translateX(-50%); color: var(--ink3);
     line-height: 0; animation: nudge 1.8s ease-in-out infinite; }
   @keyframes nudge { 50% { transform: translate(-50%, 6px); } }
-  @media (min-width: 720px) { .cloud h1 { font-size: 44px; } }
+  @media (min-width: 720px) { .cloud h1 { width: 14em; font-size: 56px; } }
   /* Photos on their way to the feed: out of the 3D space, on the page's own plane. */
   .flying { position: fixed; z-index: 31; object-fit: cover; pointer-events: none; }
   /* While the intro shows, the feed waits under it; the photos that fly land as its tiles, and the rest fade in. */
@@ -445,14 +444,18 @@ ${grid(posts, root)}
         const depth = .78 + .32 * ((i * 7919) % 13) / 12;
         const im = new Image();
         im.alt = ""; im.decoding = "async"; im.src = it.src;
-        im.addEventListener("load", () => im.classList.add("on"));
-        if (im.complete && im.naturalWidth) im.classList.add("on");
+        // Shown once it has loaded, growing in from a point (photos are never see-through).
+        const p = { ...it, im, x: Math.cos(th) * r * depth, y: y * depth, z: Math.sin(th) * r * depth, k: 0, up: (y || (i % 2 ? 1 : -1)) > 0 ? 1 : -1 };
+        im.addEventListener("load", () => { p.shown = performance.now() + i * 25; });
+        if (im.complete && im.naturalWidth) p.shown = performance.now();
         space.appendChild(im);
-        return { ...it, im, x: Math.cos(th) * r * depth, y: y * depth, z: Math.sin(th) * r * depth };
+        return p;
       });
-      let W, H, size;
+      let W, H, size, tw = 0, th2 = 0;
+      const title = cloud.querySelector("h1"), P = 1100;
       const measure = () => {
-        W = innerWidth; H = innerHeight; size = Math.max(58, Math.min(120, Math.min(W, H) * .15));
+        W = innerWidth; H = innerHeight; size = Math.max(58, Math.min(124, Math.min(W, H) * .15));
+        const box = title.getBoundingClientRect(); tw = box.width / 2; th2 = box.height / 2;
         for (const p of pts) {
           const w = p.a >= 1 ? size : size * p.a, h = p.a >= 1 ? size / p.a : size;
           Object.assign(p.im.style, { width: w + "px", height: h + "px", marginLeft: -w / 2 + "px", marginTop: -h / 2 + "px", borderRadius: Math.min(w, h) * .2 + "px" });
@@ -473,14 +476,24 @@ ${grid(posts, root)}
         tiltX += (wantX - tiltX) * .04; tiltY += (wantY - tiltY) * .04;
         const ca = Math.cos(angle + tiltY), sa = Math.sin(angle + tiltY), cx = Math.cos(tiltX), sx = Math.sin(tiltX);
         const rx = W * .5, ry = H * .38, rz = Math.min(W, H) * .65;
+        const smooth = (e0, e1, v) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
         for (const p of pts) {
           let X = p.x * ca + p.z * sa, Z = -p.x * sa + p.z * ca, Y = p.y;
           const Y2 = Y * cx - Z * sx; Z = Y * sx + Z * cx; Y = Y2;
-          const px = X * rx, py = Y * ry, pz = Z * rz;
-          // Over the line (in front or behind): it fades right back, so the words stay clear in a quiet space.
-          const over = Math.max(Math.abs(px) / (W * .46), Math.abs(py) / (H * .13));
-          p.im.style.setProperty("--o", String(over < 1 ? .06 + .94 * Math.pow(over, 4) : 1));
-          p.im.style.transform = "translate3d(" + px + "px," + py + "px," + pz + "px)";
+          const px = X * rx, pz = Z * rz;
+          let py = Y * ry;
+          // The words keep a clear space: where a photo would cross the line (in front or behind), its path bends
+          // over or under it, smoothly, as on screen (seen through the perspective), so nothing ever covers the text.
+          const k = P / (P - pz), sxp = px * k, half = (p.h / 2) * k, halfW = (p.w / 2) * k;
+          const inside = 1 - smooth(tw + halfW * .2, tw + halfW + 28, Math.abs(sxp));
+          const clear = th2 + half + 18;
+          let syp = py * k;
+          if (inside > 0) syp = syp + (p.up * Math.max(Math.abs(syp), clear) - syp) * inside;
+          py = syp / k;
+          // Growing in once loaded.
+          if (p.shown && p.k < 1) p.k = Math.min(1, Math.max(0, (now - p.shown) / 520));
+          const g = p.k ? 1 - Math.pow(1 - p.k, 3) : 0;
+          p.im.style.transform = "translate3d(" + px + "px," + py + "px," + pz + "px) scale(" + g + ")";
         }
         requestAnimationFrame(frame);
       }
@@ -496,7 +509,7 @@ ${grid(posts, root)}
         const spring = "cubic-bezier(.22,1,.36,1)";
         const order = pts.filter((p) => p.tile).sort((a, b) => a.tile.getBoundingClientRect().top - b.tile.getBoundingClientRect().top);
         pts.forEach((p) => {
-          const from = p.im.getBoundingClientRect(), op = getComputedStyle(p.im).opacity;
+          const from = p.im.getBoundingClientRect(), op = 1;
           document.body.appendChild(p.im);
           p.im.className = "flying";
           Object.assign(p.im.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px", margin: 0, transform: "none", opacity: op });
@@ -508,24 +521,31 @@ ${grid(posts, root)}
             ], { duration: 900, delay: k * 40, easing: spring, fill: "forwards" });
           } else {
             const cx = innerWidth / 2, cy = innerHeight / 2, mx = from.left + from.width / 2 - cx, my = from.top + from.height / 2 - cy;
-            p.im.animate([{ transform: "none", opacity: op }, { transform: "translate(" + mx * .8 + "px," + my * .8 + "px) scale(1.4)", opacity: 0 }],
-              { duration: 700, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+            // The rest leave the way they're facing: out past the screen's edge, never fading.
+            const far = Math.max(innerWidth, innerHeight) / Math.max(1, Math.hypot(mx, my));
+            p.im.animate([{ transform: "none" }, { transform: "translate(" + mx * far * 1.1 + "px," + my * far * 1.1 + "px) scale(1.3)" }],
+              { duration: 750, easing: "cubic-bezier(.55,0,.75,.2)", fill: "forwards" });
           }
         });
+        // The line glides up into the page's title: the same words, centred in both, so it moves and settles to
+        // its size rather than fading from one to the other.
         const h = cloud.querySelector("h1"), target = document.querySelector(".lead h1");
-        const lift = target.getBoundingClientRect().top - h.getBoundingClientRect().top;
-        h.animate([{ transform: "translate(-50%, -50%)", opacity: 1 }, { transform: "translate(-50%, calc(-50% + " + lift + "px))", opacity: 0 }],
-          { duration: 600, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
+        const a = h.getBoundingClientRect(), b = target.getBoundingClientRect();
+        const scale = parseFloat(getComputedStyle(target).fontSize) / parseFloat(getComputedStyle(h).fontSize);
+        h.animate([{ transform: "translate(-50%, -50%)" }, { transform: "translate(-50%, calc(-50% + " + (b.top - a.top - (a.height - a.height * scale) / 2) + "px)) scale(" + scale + ")" }],
+          { duration: 820, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" });
+        target.style.visibility = "hidden";
         cloud.querySelector(".hint").style.opacity = "0";
         cloud.animate([{ backgroundColor: "#fff" }, { backgroundColor: "rgba(255,255,255,0)" }], { duration: 500, delay: 250, fill: "forwards" });
         cloud.style.pointerEvents = "none";
-        setTimeout(() => { target.classList.add("rise"); document.querySelector(".cities").classList.add("rise"); doc.classList.remove("waiting"); 
+        setTimeout(() => { document.querySelector(".cities").classList.add("rise"); doc.classList.remove("waiting"); 
           tiles.forEach((t) => { if (!order.some((p) => p.tile === t)) { t.style.opacity = "0"; } }); }, 380);
         const end = 900 + order.length * 40;
         setTimeout(() => {
           order.forEach((p) => { p.tile.style.opacity = "1"; p.tile.classList.add("landed"); });
           tiles.forEach((t, i) => { if (!t.classList.contains("landed")) { t.style.opacity = ""; t.classList.add("rise"); } });
           pts.forEach((p) => p.im.remove());
+          target.style.visibility = "";
           cloud.hidden = true;
         }, end);
         // While they fly, the tiles they're landing on stay hidden (no double).
