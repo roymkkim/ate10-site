@@ -391,7 +391,7 @@ function previewPage(c, posts, cities, all) {
   .intro2[hidden] { display: none; }
   .stage { width: var(--d); height: var(--d); perspective: 900px; --d: min(76vw, 360px); }
   .globe { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; will-change: transform; }
-  .globe img { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: calc(var(--s) * .22); object-fit: cover;
+  .globe img { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: calc(var(--s) * .32); object-fit: cover;   /* rounder than the feed's tiles, so the sphere reads round */
     background: var(--soft); backface-visibility: hidden; -webkit-backface-visibility: hidden; opacity: 0; transition: opacity .4s; --s: calc(var(--d) * .19); }
   .globe img.on { opacity: 1; }
   .globe.inside img { backface-visibility: visible; -webkit-backface-visibility: visible; }
