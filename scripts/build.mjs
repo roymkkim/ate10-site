@@ -346,22 +346,22 @@ ${cities.map((c) => `<div class="grid" data-city="${c.key}"${c === first ? "" : 
 
 
 // MARK: The new city page (preview, /preview/<city>/)
-// A white, quieter take on a city's page: it opens on a globe of the feed's own photos turning (as tiles, the feed's
-// rounded squares, set on the sphere as a grid would be), with "People ate n dishes in x cities.", then the globe
-// opens up in 3D (its tiles flying outward past the viewer) and the feed rises in under the title.
-// Not indexed or linked while it's a preview; the city's real page stays as it is.
+// A white, quieter take on a city's page. It opens on "People ate n dishes in x cities." in the middle of the screen,
+// the feed's own photos floating in 3D space round it, turning slowly. A scroll (or a tap) and they organise
+// themselves: each photo flies from where it floats to its own place in the feed's grid, the line settles into the
+// page's title, and the feed is there. Not indexed or linked while it's a preview; the city's real page stays as is.
 
 function previewPage(c, posts, cities, all) {
   const root = "../../";
   const n = all.length, x = cities.length;
   const line = `People ate ${n.toLocaleString("en-US")} dishes in ${x} ${x === 1 ? "city" : "cities"}.`;
-  // The globe: this city's newest photos first, then everywhere's, 48 in all (each a real post's photo).
-  const seen = new Set(), faces = [];
-  for (const p of [...posts, ...all]) {
-    if (faces.length >= 48) break;
+  // Photos for the cloud besides the feed's own first ones: everywhere's newest (each a real post's photo).
+  const seen = new Set(posts.slice(0, 24).map((p) => p.photo)), extra = [];
+  for (const p of all) {
+    if (extra.length >= 24) break;
     if (seen.has(p.photo)) continue;
     seen.add(p.photo);
-    faces.push(p.photo);
+    extra.push(p.photo);
   }
   return (
     head({
@@ -386,27 +386,33 @@ function previewPage(c, posts, cities, all) {
   .foot { color: var(--ink3); }
   @media (min-width: 720px) { .lead { padding-top: 64px; } .lead h1 { font-size: 40px; } }
 
-  /* The intro: white, the globe in the middle, the line under it. */
-  .intro2 { position: fixed; inset: 0; z-index: 30; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; padding: 24px; }
-  .intro2[hidden] { display: none; }
-  .stage { width: var(--d); height: var(--d); perspective: 900px; --d: min(76vw, 360px); }
-  .globe { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; will-change: transform; }
-  .globe img { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: calc(var(--s) * .32); object-fit: cover;   /* rounder than the feed's tiles, so the sphere reads round */
-    background: var(--soft); backface-visibility: hidden; -webkit-backface-visibility: hidden; opacity: 0; transition: opacity .4s; --s: calc(var(--d) * .19); }
-  .globe img.on { opacity: 1; }
-  .globe.inside img { backface-visibility: visible; -webkit-backface-visibility: visible; }
-  .intro2 h1 { margin: 0; max-width: 16em; text-wrap: balance; font-size: 28px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-align: center; transform-origin: 0 0; }
-  @media (min-width: 720px) { .intro2 h1 { font-size: 40px; } }
-  /* While the intro plays, the feed waits under it; then it rises in, tile by tile. */
-  .waiting .lead h1, .waiting .grid .tile, .waiting .cities { opacity: 0; }
-  .rise { animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
-  @keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .intro2 { display: none; } .waiting .lead h1, .waiting .grid .tile, .waiting .cities { opacity: 1; } }
+  /* The intro: the line in the middle, the photos floating round it in 3D. */
+  .cloud { position: fixed; inset: 0; z-index: 30; background: #fff; overflow: hidden; perspective: 1100px; touch-action: none; cursor: pointer; }
+  .cloud[hidden] { display: none; }
+  .space { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+  .space img { position: absolute; object-fit: cover; background: var(--soft); opacity: 0; transition: opacity .5s; will-change: transform; }
+  .space img.on { opacity: var(--o, 1); }
+  .cloud h1 { position: absolute; left: 50%; top: 50%; width: min(16em, calc(100vw - 48px)); margin: 0; transform: translate(-50%, -50%);
+    font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-align: center; text-wrap: balance; }
+  .cloud .hint { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 28px); transform: translateX(-50%); color: var(--ink3);
+    line-height: 0; animation: nudge 1.8s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translate(-50%, 6px); } }
+  @media (min-width: 720px) { .cloud h1 { font-size: 44px; } }
+  /* Photos on their way to the feed: out of the 3D space, on the page's own plane. */
+  .flying { position: fixed; z-index: 31; object-fit: cover; pointer-events: none; }
+  /* While the intro shows, the feed waits under it; the photos that fly land as its tiles, and the rest fade in. */
+  .waiting body { overflow: hidden; }
+  .waiting .lead h1, .waiting .cities, .waiting .grid .tile { opacity: 0; }
+  .grid .tile.landed .cap, .grid .tile.landed .score { animation: rise .45s ease-out both; }
+  .rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .cloud { display: none; } .waiting body { overflow: auto; } .waiting .lead h1, .waiting .cities, .waiting .grid .tile { opacity: 1; } }
 </style>`,
     }) +
-    `<div class="intro2" id="intro" aria-hidden="true">
-  <div class="stage"><div class="globe" id="globe">${faces.map((f) => `<img src="${esc(f)}" alt="" decoding="async">`).join("")}</div></div>
+    `<div class="cloud" id="cloud" role="button" tabindex="0" aria-label="See the dishes">
+  <div class="space" id="space"></div>
   <h1>${esc(line)}</h1>
+  <span class="hint" aria-hidden="true"><svg viewBox="0 0 256 256" width="22" height="22"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></span>
 </div>
 <main>
 <section class="lead"><h1>${esc(line)}</h1></section>
@@ -417,108 +423,121 @@ ${grid(posts, root)}
 </main>
 <script>
 {
-  const intro = document.getElementById("intro"), globe = document.getElementById("globe");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const doc = document.documentElement;
-  if (reduce) { intro.hidden = true; }
+  const cloud = document.getElementById("cloud"), space = document.getElementById("space"), doc = document.documentElement;
+  const extra = ${JSON.stringify(extra).replace(/</g, "\\u003c")};
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) cloud.hidden = true;
   else {
     doc.classList.add("waiting");
-    // Photos on a sphere as the feed's tiles would sit in a grid, wrapped round it: rows of latitude an even step
-    // apart, each row as many tiles as fit its circumference, so every tile has the same gap to its neighbours and
-    // stands upright (no tile twisted). Photos repeat if the rows want more than there are.
-    const pics = [...globe.querySelectorAll("img")].map((im) => im.getAttribute("src"));
-    let imgs = [], cells = [];
-    const deg = 180 / Math.PI;
-    // Each tile: turned to its longitude and latitude, then out along its own direction by r (the radius).
-    const place = (r) => imgs.forEach((im, i) => {
-      const c = cells[i];
-      im.style.transform = "rotateY(" + c.lon * deg + "deg) rotateX(" + c.lat * deg + "deg) translateZ(" + r + "px)";
-    });
-    const build = () => {
-      // 12px between tiles, every way: rows a tile plus 12 apart (along the surface), and in each row the tiles
-      // widened a touch so the row closes on itself with exactly 12 between each.
-      const R = globe.clientWidth * .5, side = globe.clientWidth * .19, gap = 12, pitch = side + gap;
-      const step = pitch / R, rows = [];
-      for (let lat = 0; lat < Math.PI / 2 - step * .35; lat += step) { rows.push(lat); if (lat) rows.push(-lat); }
-      cells = [];
-      rows.sort((a, b) => b - a).forEach((lat, r) => {
-        const around = 2 * Math.PI * R * Math.cos(lat), count = Math.max(1, Math.round(around / pitch));
-        const width = around / count - gap;
-        for (let k = 0; k < count; k++) cells.push({ lat, lon: (k / count) * 2 * Math.PI, width });
-      });
-      globe.textContent = "";
-      imgs = cells.map((c, i) => {
+    scrollTo(0, 0);
+    // Once the feed's grid is laid out (site.js): the photos in its first screen are the ones that will land there,
+    // so they float in the cloud first, then others from everywhere fill it out.
+    addEventListener("DOMContentLoaded", () => {
+      const tiles = [...document.querySelectorAll(".grid .tile")];
+      const inView = tiles.filter((t) => t.getBoundingClientRect().top < innerHeight);
+      const items = inView.map((t) => ({ src: t.querySelector("img").currentSrc || t.querySelector("img").src, a: parseFloat(t.dataset.a) || 1, tile: t }))
+        .concat(extra.map((src) => ({ src, a: 1 })));
+      const N = Math.min(items.length, innerWidth < 720 ? 30 : 42);
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      // Each photo's place in the space: spread evenly over a sphere (a Fibonacci spiral), stretched to the screen's
+      // shape, each a little nearer or farther than the next so it reads as depth, not a shell.
+      const pts = items.slice(0, N).map((it, i) => {
+        const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), th = i * golden;
+        const depth = .78 + .32 * ((i * 7919) % 13) / 12;
         const im = new Image();
-        im.alt = ""; im.decoding = "async";
+        im.alt = ""; im.decoding = "async"; im.src = it.src;
         im.addEventListener("load", () => im.classList.add("on"));
-        im.src = pics[i % pics.length];
-        im.style.width = c.width + "px";
-        im.style.height = side + "px";
-        im.style.margin = (-side / 2) + "px 0 0 " + (-c.width / 2) + "px";
-        im.style.borderRadius = (side * .26) + "px";
-        globe.appendChild(im);
-        return im;
+        if (im.complete && im.naturalWidth) im.classList.add("on");
+        space.appendChild(im);
+        return { ...it, im, x: Math.cos(th) * r * depth, y: y * depth, z: Math.sin(th) * r * depth };
       });
-      place(R);
-    };
-    build();
-    let resized; addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(build, 150); });
+      let W, H, size;
+      const measure = () => {
+        W = innerWidth; H = innerHeight; size = Math.max(58, Math.min(120, Math.min(W, H) * .15));
+        for (const p of pts) {
+          const w = p.a >= 1 ? size : size * p.a, h = p.a >= 1 ? size / p.a : size;
+          Object.assign(p.im.style, { width: w + "px", height: h + "px", marginLeft: -w / 2 + "px", marginTop: -h / 2 + "px", borderRadius: Math.min(w, h) * .2 + "px" });
+          p.w = w; p.h = h;
+        }
+      };
+      measure();
+      addEventListener("resize", measure);
 
-    // The spin: in fast and settling (a flick slowing down), a beat of cruising, then out. Out is a real 3D move,
-    // not a flat zoom: the sphere opens up, every tile flying outward along its own direction while it keeps
-    // turning, so the near ones rush past the viewer and you end up inside it, the far side's tiles (seen from
-    // within now) sweeping round you as it all thins away.
-    const IN = 1800, HOLD = 2600, OUT = 1300;
-    const ease = (t) => 1 - Math.pow(1 - t, 3), inOut = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    let angle = 0, last = performance.now(), start = last, out = 0, done = false, inside = false;
-    const tilt = -16;
-    function frame(now) {
-      const dt = Math.min(48, now - last) / 1000; last = now;
-      const t = now - start;
-      let v;   // degrees a second
-      if (t < IN) v = 18 + 160 * (1 - ease(t / IN));   // a slow, easy turn
-      else if (t < IN + HOLD) v = 18;
-      else { out = Math.min(1, (t - IN - HOLD) / OUT); v = 18 + 150 * inOut(out); }
-      angle += v * dt;
-      if (out > 0) {
-        place(globe.clientWidth * .5 * (1 + 7 * inOut(out)));
-        if (!inside && out > .3) { inside = true; globe.classList.add("inside"); }
+      // The turn: slow, round the vertical, with a little tilt toward the pointer. Photos face the viewer always
+      // (they turn round the line, not with it). One coming round in front of the line fades back so it stays legible.
+      let angle = 0, tiltX = -.18, tiltY = 0, wantX = -.18, wantY = 0, last = performance.now(), running = true;
+      addEventListener("pointermove", (e) => { wantY = (e.clientX / W - .5) * .5; wantX = -.18 - (e.clientY / H - .5) * .3; });
+      function frame(now) {
+        if (!running) return;
+        const dt = Math.min(48, now - last) / 1000; last = now;
+        angle += dt * .16;
+        tiltX += (wantX - tiltX) * .04; tiltY += (wantY - tiltY) * .04;
+        const ca = Math.cos(angle + tiltY), sa = Math.sin(angle + tiltY), cx = Math.cos(tiltX), sx = Math.sin(tiltX);
+        const rx = W * .5, ry = H * .38, rz = Math.min(W, H) * .65;
+        for (const p of pts) {
+          let X = p.x * ca + p.z * sa, Z = -p.x * sa + p.z * ca, Y = p.y;
+          const Y2 = Y * cx - Z * sx; Z = Y * sx + Z * cx; Y = Y2;
+          const px = X * rx, py = Y * ry, pz = Z * rz;
+          // In front and over the line: let it fade back.
+          const over = pz > 0 ? Math.max(Math.abs(px) / (W * .42), Math.abs(py) / (H * .16)) : 2;
+          p.im.style.setProperty("--o", String(over < 1 ? .25 + .75 * over * over : 1));
+          p.im.style.transform = "translate3d(" + px + "px," + py + "px," + pz + "px)";
+        }
+        requestAnimationFrame(frame);
       }
-      globe.style.transform = "rotateX(" + (tilt * (1 - inOut(out))) + "deg) rotateY(" + angle + "deg)";
-      globe.style.opacity = String(1 - ease(Math.max(0, (out - .45) / .55)));
-      if (out > .3 && !reveal.started) reveal();
-      if (!done) requestAnimationFrame(frame);
-    }
-    // As the globe spins out, the line lifts toward the page's title and hands over to it, and the feed rises in
-    // under it, tile by tile, from the top.
-    function reveal() {
-      reveal.started = true;
-      const from = intro.querySelector("h1"), to = document.querySelector(".lead h1");
-      const lift = to.getBoundingClientRect().top - from.getBoundingClientRect().top;
-      from.style.transition = "transform .7s cubic-bezier(.65,0,.25,1), opacity .45s .15s";
-      from.style.transform = "translateY(" + lift + "px)";
-      from.style.opacity = "0";
-      intro.style.transition = "background-color .5s .25s";
-      intro.style.backgroundColor = "rgba(255,255,255,0)";
-      intro.style.pointerEvents = "none";
-      setTimeout(() => {
-        doc.classList.remove("waiting");
-        to.classList.add("rise");
-        document.querySelector(".cities").classList.add("rise");
-        document.querySelector(".cities").style.animationDelay = "60ms";
-        const at = (el) => el.getBoundingClientRect();
-        const tiles = [...document.querySelectorAll(".grid .tile")]
-          .filter((el) => at(el).top < innerHeight + 200)
-          .sort((p, q) => at(p).top - at(q).top || at(p).left - at(q).left);
-        tiles.forEach((el, i) => { el.style.animationDelay = (120 + i * 45) + "ms"; el.classList.add("rise"); });
-      }, 300);
-      setTimeout(() => { intro.hidden = true; done = true; }, 1300);
-    }
-    // A tap or a key skips straight to the feed.
-    const skip = () => { if (!reveal.started) { start = performance.now() - IN - HOLD - OUT * .3; } };
-    intro.addEventListener("pointerdown", skip);
-    addEventListener("keydown", skip, { once: true });
-    requestAnimationFrame(frame);
+      requestAnimationFrame(frame);
+
+      // Organise: each photo flies from where it floats (its place on screen right now) to its tile in the feed,
+      // nearest the top first; the others drift off. The line moves up into the page's title as it goes.
+      let gone = false;
+      function organise() {
+        if (gone) return;
+        gone = true;
+        running = false;
+        const spring = "cubic-bezier(.22,1,.36,1)";
+        const order = pts.filter((p) => p.tile).sort((a, b) => a.tile.getBoundingClientRect().top - b.tile.getBoundingClientRect().top);
+        pts.forEach((p) => {
+          const from = p.im.getBoundingClientRect(), op = getComputedStyle(p.im).opacity;
+          document.body.appendChild(p.im);
+          p.im.className = "flying";
+          Object.assign(p.im.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px", margin: 0, transform: "none", opacity: op });
+          if (p.tile) {
+            const to = p.tile.getBoundingClientRect(), k = order.indexOf(p);
+            p.im.animate([
+              { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px", borderRadius: p.im.style.borderRadius, opacity: op },
+              { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px", borderRadius: "28px", opacity: 1 },
+            ], { duration: 900, delay: k * 40, easing: spring, fill: "forwards" });
+          } else {
+            const cx = innerWidth / 2, cy = innerHeight / 2, mx = from.left + from.width / 2 - cx, my = from.top + from.height / 2 - cy;
+            p.im.animate([{ transform: "none", opacity: op }, { transform: "translate(" + mx * .8 + "px," + my * .8 + "px) scale(1.4)", opacity: 0 }],
+              { duration: 700, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+          }
+        });
+        const h = cloud.querySelector("h1"), target = document.querySelector(".lead h1");
+        const lift = target.getBoundingClientRect().top - h.getBoundingClientRect().top;
+        h.animate([{ transform: "translate(-50%, -50%)", opacity: 1 }, { transform: "translate(-50%, calc(-50% + " + lift + "px))", opacity: 0 }],
+          { duration: 600, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
+        cloud.querySelector(".hint").style.opacity = "0";
+        cloud.animate([{ backgroundColor: "#fff" }, { backgroundColor: "rgba(255,255,255,0)" }], { duration: 500, delay: 250, fill: "forwards" });
+        cloud.style.pointerEvents = "none";
+        setTimeout(() => { target.classList.add("rise"); document.querySelector(".cities").classList.add("rise"); doc.classList.remove("waiting"); 
+          tiles.forEach((t) => { if (!order.some((p) => p.tile === t)) { t.style.opacity = "0"; } }); }, 380);
+        const end = 900 + order.length * 40;
+        setTimeout(() => {
+          order.forEach((p) => { p.tile.style.opacity = "1"; p.tile.classList.add("landed"); });
+          tiles.forEach((t, i) => { if (!t.classList.contains("landed")) { t.style.opacity = ""; t.classList.add("rise"); } });
+          pts.forEach((p) => p.im.remove());
+          cloud.hidden = true;
+        }, end);
+        // While they fly, the tiles they're landing on stay hidden (no double).
+        order.forEach((p) => { p.tile.style.opacity = "0"; });
+      }
+      cloud.addEventListener("click", organise);
+      cloud.addEventListener("keydown", (e) => { if (["Enter", " ", "ArrowDown", "PageDown"].includes(e.key)) { e.preventDefault(); organise(); } });
+      addEventListener("wheel", (e) => { if (e.deltaY > 4) organise(); }, { passive: true });
+      let y0 = null;
+      cloud.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+      cloud.addEventListener("touchmove", (e) => { if (y0 != null && y0 - e.touches[0].clientY > 12) organise(); }, { passive: true });
+    });
   }
 }
 </script>
