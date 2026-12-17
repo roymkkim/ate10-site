@@ -435,8 +435,17 @@ function previewPage(c, posts, cities, all) {
   /* One rhythm, in steps of 8: the bar to the title 40 (56 wide), the title to the cities 16, the cities to the
      feed 24 (32 wide), the cities' own line box kept tight so each gap is what it says. */
   .lead { padding: 48px 0 0; text-align: center; }
-  .lead .get { display: inline-block; margin-top: 20px; line-height: 0; }
-  .lead .get img { height: 40px; width: auto; }
+  /* The App Store badge floats at the bottom, centred over the feed, from the moment the title scrolls away (on
+     a computer, smaller, in the corner). It slides up into place and back down when you're at the top again. */
+  .get { position: fixed; z-index: 15; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); line-height: 0; border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18), 0 1px 3px rgba(0,0,0,.12); transform: translate(-50%, calc(100% + 56px)); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+  .get img { height: 48px; width: auto; }
+  .get.up { transform: translate(-50%, 0); }
+  @media (min-width: 720px) {
+    .get { left: auto; right: 28px; bottom: 28px; transform: translateY(calc(100% + 56px)); }
+    .get img { height: 40px; }
+    .get.up { transform: none; }
+  }
   .lead h1 { margin: 0 auto; max-width: 14em; text-wrap: balance; font-size: 30px; line-height: 1.08; font-weight: 500; letter-spacing: -.028em; }
   .cities { display: flex; justify-content: safe center; gap: 22px; overflow-x: auto; margin: 24px 0; padding: 0; line-height: 20px; scrollbar-width: none; font-size: 15px; letter-spacing: -.005em; }
   .cities::-webkit-scrollbar { display: none; }
@@ -449,7 +458,7 @@ function previewPage(c, posts, cities, all) {
   .tile .cap q + b { font-size: 13px; }
   .tile:has(q) .cap { padding-top: 72px; background: linear-gradient(transparent, rgba(0,0,0,.58)); }
   .foot { color: var(--ink3); }
-  @media (min-width: 720px) { .lead { padding-top: 64px; } .lead h1 { font-size: 44px; } .lead .get { margin-top: 24px; } .cities { margin: 32px 0 32px; } }
+  @media (min-width: 720px) { .lead { padding-top: 64px; } .lead h1 { font-size: 44px; } .cities { margin: 20px 0 32px; } }
 
   /* The intro: the line in the middle, the photos floating round it in 3D. */
   .cloud { position: fixed; inset: 0; z-index: 30; background: #fff; overflow: hidden; perspective: 1100px; touch-action: none; cursor: pointer; }
@@ -470,11 +479,11 @@ function previewPage(c, posts, cities, all) {
   .flying { position: fixed; z-index: 31; object-fit: cover; pointer-events: none; }
   /* While the intro shows, the feed waits under it; the photos that fly land as its tiles, and the rest fade in. */
   .waiting body { overflow: hidden; }
-  .waiting .lead h1, .waiting .lead .get, .waiting .cities, .waiting .grid .tile { opacity: 0; }
+  .waiting .lead h1, .waiting .cities, .waiting .grid .tile { opacity: 0; }
   .grid .tile.landed .cap, .grid .tile.landed .score { animation: rise .45s ease-out both; }
   .rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .cloud { display: none; } .waiting body { overflow: auto; } .waiting .lead h1, .waiting .lead .get, .waiting .cities, .waiting .grid .tile { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .cloud { display: none; } .waiting body { overflow: auto; } .waiting .lead h1, .waiting .cities, .waiting .grid .tile { opacity: 1; } }
 </style>`,
     }) +
     `<div class="cloud" id="cloud" role="button" tabindex="0" aria-label="See the dishes">
@@ -483,13 +492,19 @@ function previewPage(c, posts, cities, all) {
   <span class="hint" aria-hidden="true"><svg viewBox="0 0 256 256" width="22" height="22"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></span>
 </div>
 <main>
-<section class="lead"><h1>${esc(line)}</h1><a class="get" href="${APP_URL}" target="_blank" rel="noopener">${badge()}</a></section>
+<section class="lead"><h1>${esc(line)}</h1></section>
 <nav class="cities" aria-label="Cities"><a href="${root}">Everywhere</a>${cities
       .map((k) => `<a href="${root}${k.key === c.key ? "preview" : "city"}/${k.key}/"${k.key === c.key ? ' aria-current="page"' : ""}>${esc(k.city)}</a>`)
       .join("")}</nav>
 ${grid(posts, root, true)}
 </main>
+<a class="get" id="get" href="${APP_URL}" target="_blank" rel="noopener">${badge()}</a>
 <script>${BALL_JS}
+{
+  // The floating badge: up once the title has scrolled out of sight (and the intro is done), down at the top.
+  const get = document.getElementById("get"), title = document.querySelector(".lead h1");
+  new IntersectionObserver(([e]) => get.classList.toggle("up", !e.isIntersecting && e.boundingClientRect.top < 0)).observe(title);
+}
 {
   // The intro's numbers count up from 0 over a second and a half, quick at first and easing into their figures.
   const nums = [...document.querySelectorAll(".cloud .num")];
@@ -629,7 +644,7 @@ ${grid(posts, root, true)}
         cloud.querySelector(".hint").style.opacity = "0";
         cloud.animate([{ backgroundColor: "#fff" }, { backgroundColor: "rgba(255,255,255,0)" }], { duration: 500, delay: 250, fill: "forwards" });
         cloud.style.pointerEvents = "none";
-        setTimeout(() => { document.querySelector(".lead .get").classList.add("rise"); document.querySelector(".cities").classList.add("rise"); doc.classList.remove("waiting"); 
+        setTimeout(() => { document.querySelector(".cities").classList.add("rise"); doc.classList.remove("waiting"); 
           tiles.forEach((t) => { if (!order.some((p) => p.tile === t)) { t.style.opacity = "0"; } }); }, 380);
         const end = 900 + order.length * 40;
         setTimeout(() => {
