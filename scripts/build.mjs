@@ -488,9 +488,11 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
 {
   const cloud = document.getElementById("cloud"), space = document.getElementById("space"), doc = document.documentElement;
   const extra = ${JSON.stringify(extra).replace(/</g, "\\u003c")};
-  // Once a visit: moving between cities (or back to a page) goes straight to the feed.
+  // Once a visit, and again on every refresh: moving between cities (or back to a page) goes straight to the feed,
+  // but a refresh is asking for the page afresh, so it plays.
   let seen = false;
-  try { seen = sessionStorage.getItem("ate10-intro") === "1"; sessionStorage.setItem("ate10-intro", "1"); } catch (e) {}
+  const nav = performance.getEntriesByType?.("navigation")[0]?.type;
+  try { seen = nav !== "reload" && sessionStorage.getItem("ate10-intro") === "1"; sessionStorage.setItem("ate10-intro", "1"); } catch (e) {}
   if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) { cloud.hidden = true; window.__rolled?.(); }
   else {
     doc.classList.add("waiting");
