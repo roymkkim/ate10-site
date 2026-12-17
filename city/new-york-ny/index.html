@@ -46,8 +46,15 @@
   @media (prefers-reduced-motion: reduce) { .ball b { transform: none; } }
   body { background: #fff; }
   /* The bar: just the wordmark, centred (the App Store badge is the feed's first tile). */
-  .bar { justify-content: center; background: linear-gradient(#fff 55%, rgba(255,255,255,.9) 72%, rgba(255,255,255,0)); border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none;
-    padding-top: calc(env(safe-area-inset-top) + 14px); padding-bottom: 30px; margin-bottom: -16px; }   /* a white scrim: the feed fades out under it, no hard edge */
+  /* The bar: the app's profile glass. No white wash: the feed slides under it and goes progressively softer toward
+     the top edge (one soft blur, full at the edge and easing away over its height, so there's no line where it
+     stops), fading in over the first 32px of scroll so the page at rest runs clean. */
+  .bar { justify-content: center; background: none; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate;
+    padding-top: calc(env(safe-area-inset-top) + 14px); padding-bottom: 14px; }
+  .bar::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -44px; pointer-events: none; opacity: var(--veil, 0);
+    -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+    -webkit-mask-image: linear-gradient(#000 0, #000 14%, rgba(0,0,0,.78) 30%, rgba(0,0,0,.5) 46%, rgba(0,0,0,.25) 62%, rgba(0,0,0,.08) 80%, transparent);
+    mask-image: linear-gradient(#000 0, #000 14%, rgba(0,0,0,.78) 30%, rgba(0,0,0,.5) 46%, rgba(0,0,0,.25) 62%, rgba(0,0,0,.08) 80%, transparent); }
   /* One rhythm, in steps of 8: the bar to the title 40 (56 wide), the title to the cities 16, the cities to the
      feed 24 (32 wide), the cities' own line box kept tight so each gap is what it says. */
   .lead { padding: 48px 0 0; text-align: center; }
@@ -149,6 +156,12 @@
       });
     }
   }
+{
+  // The bar's glass eases in over the first 32px of scroll.
+  const bar = document.querySelector(".bar");
+  const veil = () => bar.style.setProperty("--veil", String(Math.min(1, scrollY / 32)));
+  addEventListener("scroll", veil, { passive: true }); veil();
+}
 // The app tile is a plain link to the App Store (the feed's tiles open a dish over the page instead).
 document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopPropagation());
 {
