@@ -496,7 +496,11 @@ ${grid(posts, root, true)}
   nums.forEach((el) => { el.style.width = el.getBoundingClientRect().width + "px"; el.classList.add("counting"); el.textContent = "0"; });
   const show = (el, v) => { el.textContent = v.toLocaleString("en-US"); };
   let settled = false;
-  const settle = () => { if (settled) return; settled = true; nums.forEach((el) => { show(el, Number(el.dataset.n)); el.classList.remove("counting"); }); };
+  const settle = () => { if (settled) return; settled = true; nums.forEach((el) => { show(el, Number(el.dataset.n)); el.classList.remove("counting"); el.style.width = ""; }); };
+  // Hold each number's width in the page's own font (measured once the font is in, not in the fallback before it).
+  document.fonts?.ready.then(() => { if (settled) return; nums.forEach((el) => {
+    const was = el.textContent; el.style.width = ""; el.classList.remove("counting"); el.textContent = Number(el.dataset.n).toLocaleString("en-US");
+    el.style.width = el.getBoundingClientRect().width + "px"; el.classList.add("counting"); el.textContent = was; }); });
   const t0 = performance.now() + 400, T = 1500;
   const tick = (now) => {
     if (settled) return;
