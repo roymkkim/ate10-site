@@ -28,18 +28,294 @@
     requestBatching: false,
   });
 </script>
+<link rel="preload" as="image" href="../../assets/icon.png" fetchpriority="high">
+<link rel="preload" as="image" href="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" fetchpriority="high">
+<style>
+  :root { --paper: #fff; --soft: #f2f2f2; }
+  .logo { display: inline-flex; }
+  .mark { position: relative; display: inline-block; width: 58.7px; height: 28.3px; }
+  .mark svg { display: block; width: 40.6px; height: 28.3px; }
+  /* The ball: lit from the top left (a highlight, the colour, a darker rim), the number on its face. */
+  .ball { position: absolute; left: 42.3px; top: 0; width: 17px; height: 17px; border-radius: 50%; perspective: 60px; cursor: pointer;
+    background: radial-gradient(circle at 34% 30%, color-mix(in srgb, #fff 55%, var(--c)) 0, var(--c) 46%, color-mix(in srgb, #000 22%, var(--c)) 100%);
+    box-shadow: inset -1px -1.5px 2px rgba(0,0,0,.12); transition: background-color .2s; }
+  .ball b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 9.5px/1 "General Sans", sans-serif;
+    letter-spacing: -.04em; color: var(--score-ink); transform: translate3d(var(--x, 0), var(--y, 0), 0) rotateY(var(--ry, 0)) rotateX(var(--rx, 0)) scale(var(--k, 1)); }
+  .ball.pop { animation: pop .18s ease-out; }
+  @keyframes pop { 50% { transform: scale(1.18); } }
+  @media (prefers-reduced-motion: reduce) { .ball b { transform: none; } }
+  body { background: #fff; }
+  /* The bar: just the wordmark, centred (the App Store badge is the feed's first tile). */
+  .bar { justify-content: center; background: linear-gradient(#fff 55%, rgba(255,255,255,.9) 72%, rgba(255,255,255,0)); border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none;
+    padding-top: calc(env(safe-area-inset-top) + 14px); padding-bottom: 30px; margin-bottom: -16px; }   /* a white scrim: the feed fades out under it, no hard edge */
+  /* One rhythm, in steps of 8: the bar to the title 40 (56 wide), the title to the cities 16, the cities to the
+     feed 24 (32 wide), the cities' own line box kept tight so each gap is what it says. */
+  .lead { padding: 48px 0 0; text-align: center; }
+  /* The first tile is Ate10's own: the app icon, a line, the App Store badge, on the feed's soft grey. */
+  .tile.app { display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 3 / 4; padding: 18px; background: var(--soft); color: var(--ink); }
+  .tile.app { text-decoration: none; }
+  /* Until the icon and Apple's badge arrive, their shapes hold the place (ghosts in a darker grey), so the tile
+     never shows half-empty. */
+  .tile.app .icon { width: 52px; height: 52px; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); background: #e4e4e4; }
+  .tile.app .get img { border-radius: 7px; background: #e4e4e4; }
+  .tile.app p { margin: 0; font-size: 19px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-wrap: balance; }
+  .tile.app .get { display: inline-block; margin-top: 14px; line-height: 0; }
+  .tile.app .get img { height: 40px; width: 120px; }
+  @media (min-width: 720px) { .tile.app { padding: 22px; } .tile.app p { font-size: 22px; } }
+  .lead h1 { margin: 0 auto; max-width: 14em; text-wrap: balance; font-size: 30px; line-height: 1.08; font-weight: 500; letter-spacing: -.028em; }
+  .cities { display: flex; justify-content: safe center; gap: 22px; overflow-x: auto; margin: 24px 0; padding: 0; line-height: 20px; scrollbar-width: none; font-size: 15px; letter-spacing: -.005em; }
+  .cities::-webkit-scrollbar { display: none; }
+  .cities a { flex: none; color: var(--ink3); text-decoration: none; white-space: nowrap; }
+  .cities a[aria-current] { color: var(--ink); }
+  .tile .cap { padding: 48px 54px 12px 14px; background: linear-gradient(transparent, rgba(0,0,0,.42)); }
+  .tile .cap b { font-weight: 500; }
+  /* What the person said about it, first, as a post reads: two lines at most, then the dish and the place. */
+  .tile .cap q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 6px; font-size: 14px; line-height: 1.3; quotes: "“" "”"; }
+  .tile .cap q + b { font-size: 13px; }
+  .tile:has(q) .cap { padding-top: 72px; background: linear-gradient(transparent, rgba(0,0,0,.58)); }
+  .foot { color: var(--ink3); }
+  @media (min-width: 720px) { .lead { padding-top: 64px; } .lead h1 { font-size: 44px; } .cities { margin: 20px 0 32px; } }
 
+  /* The intro: the line in the middle, the photos floating round it in 3D. */
+  .cloud { position: fixed; inset: 0; z-index: 30; background: #fff; overflow: hidden; perspective: 1100px; touch-action: none; cursor: pointer; }
+  .cloud[hidden] { display: none; }
+  .space { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+  .space img { position: absolute; object-fit: cover; background: var(--soft); will-change: transform; }
+  .cloud h1 { position: absolute; left: 50%; top: 50%; width: min(16em, calc(100vw - 48px)); margin: 0; transform: translate(-50%, -50%);
+    font-size: 32px; line-height: 1.08; font-weight: 500; letter-spacing: -.03em; text-align: center; text-wrap: balance; transform-origin: 50% 0; }
+  /* The numbers tick up: each holds its final width the whole time (so the line never reflows), counting in
+     even-width figures and settling into the type's own at the end. */
+  .num { display: inline-block; text-align: center; }
+  .num.counting { font-variant-numeric: tabular-nums; }
+  .cloud .hint { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 28px); transform: translateX(-50%); color: var(--ink3);
+    line-height: 0; animation: nudge 1.8s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translate(-50%, 6px); } }
+  @media (min-width: 720px) { .cloud h1 { width: 14em; font-size: 44px; } }
+  /* Photos on their way to the feed: out of the 3D space, on the page's own plane. */
+  .flying { position: fixed; z-index: 31; object-fit: cover; pointer-events: none; }
+  /* While the intro shows, the feed waits under it; the photos that fly land as its tiles, and the rest fade in. */
+  .waiting body { overflow: hidden; }
+  .waiting .lead h1, .waiting .cities, .waiting .grid .tile { opacity: 0; }
+  .grid .tile.landed .cap, .grid .tile.landed .score { animation: rise .45s ease-out both; }
+  .rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .cloud { display: none; } .waiting body { overflow: auto; } .waiting .lead h1, .waiting .cities, .waiting .grid .tile { opacity: 1; } }
+</style>
 </head>
 <body>
 <header class="bar">
-  <a class="logo" href="../../" aria-label="Ate10 home"><svg viewBox="0 0 832.34 401.38" width="59" height="28" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M209.68 360.94V347.83H194.7V358.32C194.7 360.94 194.33 363.19 194.33 365.43C193.58 374.79 189.84 379.29 184.59 380.41C183.85 380.78 182.72 380.78 181.97 380.78C174.48 380.78 170.37 376.29 170.37 363.19V278.19C170.37 275.57 170.37 273.32 169.99 270.7C168.49 223.9 141.16 204.8 89.11 204.8C36.69 204.8 8.24 229.14 6.74 251.23C6.37 251.98 6.37 252.73 6.37 253.48C6.37 264.71 12.73 272.57 20.97 275.2C23.96 276.69 27.33 277.44 31.08 277.44C43.81 277.44 55.04 270.7 55.04 255.72C55.04 247.49 50.55 241.12 43.43 238.88C41.56 237.75 38.94 237 36.32 237C43.06 230.64 53.92 224.27 70.77 223.15C72.27 222.77 73.39 222.77 74.89 222.77C107.09 222.77 120.19 240 121.32 260.22V263.59C121.32 278.57 116.45 282.31 51.67 303.28C47.55 304.4 43.43 305.9 39.32 307.4C9.74 317.88 0 333.23 0 355.7C0 380.41 18.35 398.76 48.68 400.63C55.42 401 61.78 401 67.77 400.26C91.36 398.01 110.46 387.52 123.56 371.42H125.43C129.55 386.03 140.41 396.14 159.13 398.76C166.62 400.63 173.74 401 180.85 399.88C199.2 396.89 209.68 384.15 209.68 360.94ZM79.38 377.79C61.41 377.79 48.68 367.68 48.68 347.09C48.68 313.76 86.12 312.26 121.32 294.29V335.1C121.32 339.97 120.57 344.46 119.44 348.96C114.95 366.56 98.85 377.79 79.38 377.79ZM359.08 353.45V333.61H344.1V352.33C344.1 372.55 334.74 379.66 322.01 379.66C308.91 379.66 301.79 372.92 301.79 351.2V225.02H360.2V208.55H301.79V155.38H275.58L271.46 176.35C266.59 202.18 257.61 208.55 239.26 208.55H225.03V225.02H252.74V342.22C252.74 385.65 273.33 401.38 308.91 401.38C342.98 401.38 359.08 383.03 359.08 353.45ZM572.88 335.1H553.41C547.04 363.94 530.57 380.04 503.98 381.91C501.36 382.28 499.12 382.66 496.12 382.66C461.67 382.66 442.2 359.07 440.33 313.01C439.96 309.64 439.96 305.52 439.96 301.78H575.5C575.5 238.13 536.18 204.8 485.64 204.8C431.72 204.8 389.03 240.75 389.03 303.28C389.03 365.43 432.09 401.38 487.51 401.38C535.81 401.38 564.64 376.67 572.88 335.1ZM486.01 221.28C514.09 221.28 529.07 242.25 530.19 285.3H440.33C442.95 242.62 458.68 221.28 486.01 221.28ZM832.34 119.14C832.34 184.93 779 238.27 713.2 238.27C647.4 238.27 594.06 184.93 594.06 119.14C594.06 53.34 647.4 0 713.2 0C779 0 832.34 53.34 832.34 119.14ZM681.82 175.7V62.57H637.13V82.65H658.56V175.7ZM701.74 119.3C701.74 156.63 717.13 177.38 745.42 177.38C773.7 177.38 789.26 156.63 789.26 119.3C789.26 81.82 773.37 60.9 745.42 60.9C717.47 60.9 701.74 81.82 701.74 119.3ZM725.67 119.3C725.67 94.87 732.7 81.65 745.42 81.65C758.3 81.65 765.33 94.87 765.33 119.3C765.33 143.57 758.3 156.63 745.42 156.63C732.36 156.63 725.67 143.57 725.67 119.3Z"/></svg></a>
-  <a class="store" href="https://apps.apple.com/us/app/ate10/id6818437642" target="_blank" rel="noopener"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="120" height="40"></a>
+  <a class="logo" href="../../" aria-label="Ate10 home"><span class="mark"><svg viewBox="0 0 576 401.38" width="40.6" height="28.3" aria-hidden="true"><path fill="currentColor" d="M209.68 360.94V347.83H194.7V358.32C194.7 360.94 194.33 363.19 194.33 365.43C193.58 374.79 189.84 379.29 184.59 380.41C183.85 380.78 182.72 380.78 181.97 380.78C174.48 380.78 170.37 376.29 170.37 363.19V278.19C170.37 275.57 170.37 273.32 169.99 270.7C168.49 223.9 141.16 204.8 89.11 204.8C36.69 204.8 8.24 229.14 6.74 251.23C6.37 251.98 6.37 252.73 6.37 253.48C6.37 264.71 12.73 272.57 20.97 275.2C23.96 276.69 27.33 277.44 31.08 277.44C43.81 277.44 55.04 270.7 55.04 255.72C55.04 247.49 50.55 241.12 43.43 238.88C41.56 237.75 38.94 237 36.32 237C43.06 230.64 53.92 224.27 70.77 223.15C72.27 222.77 73.39 222.77 74.89 222.77C107.09 222.77 120.19 240 121.32 260.22V263.59C121.32 278.57 116.45 282.31 51.67 303.28C47.55 304.4 43.43 305.9 39.32 307.4C9.74 317.88 0 333.23 0 355.7C0 380.41 18.35 398.76 48.68 400.63C55.42 401 61.78 401 67.77 400.26C91.36 398.01 110.46 387.52 123.56 371.42H125.43C129.55 386.03 140.41 396.14 159.13 398.76C166.62 400.63 173.74 401 180.85 399.88C199.2 396.89 209.68 384.15 209.68 360.94ZM79.38 377.79C61.41 377.79 48.68 367.68 48.68 347.09C48.68 313.76 86.12 312.26 121.32 294.29V335.1C121.32 339.97 120.57 344.46 119.44 348.96C114.95 366.56 98.85 377.79 79.38 377.79ZM359.08 353.45V333.61H344.1V352.33C344.1 372.55 334.74 379.66 322.01 379.66C308.91 379.66 301.79 372.92 301.79 351.2V225.02H360.2V208.55H301.79V155.38H275.58L271.46 176.35C266.59 202.18 257.61 208.55 239.26 208.55H225.03V225.02H252.74V342.22C252.74 385.65 273.33 401.38 308.91 401.38C342.98 401.38 359.08 383.03 359.08 353.45ZM572.88 335.1H553.41C547.04 363.94 530.57 380.04 503.98 381.91C501.36 382.28 499.12 382.66 496.12 382.66C461.67 382.66 442.2 359.07 440.33 313.01C439.96 309.64 439.96 305.52 439.96 301.78H575.5C575.5 238.13 536.18 204.8 485.64 204.8C431.72 204.8 389.03 240.75 389.03 303.28C389.03 365.43 432.09 401.38 487.51 401.38C535.81 401.38 564.64 376.67 572.88 335.1ZM486.01 221.28C514.09 221.28 529.07 242.25 530.19 285.3H440.33C442.95 242.62 458.68 221.28 486.01 221.28Z"/></svg><span class="ball" id="ball" style="--c:rgb(166,232,58)"><b id="ball-n">10</b></span></span></a>
 </header>
+<div class="cloud" id="cloud" role="button" tabindex="0" aria-label="See the dishes">
+  <div class="space" id="space"></div>
+  <h1>People ate <span class="num" data-n="99">99</span> dishes in <span class="num" data-n="17">17</span> cities.</h1>
+  <span class="hint" aria-hidden="true"><svg viewBox="0 0 256 256" width="22" height="22"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></span>
+</div>
 <main>
-<section class="intro"><h1>Dishes in Pasadena, CA</h1><p>1 rating from people eating in Pasadena.</p></section>
-<nav class="chips" aria-label="Cities"><a href="../../">Everywhere</a><a href="../../city/los-angeles-ca/">Los Angeles, CA</a><a href="../../city/san-francisco-ca/">San Francisco, CA</a><a href="../../city/seattle-wa/">Seattle, WA</a><a href="../../city/culver-city-ca/">Culver City, CA</a><a href="../../city/new-york-ny/">New York, NY</a><a href="../../city/west-hollywood-ca/">West Hollywood, CA</a><a href="../../city/palo-alto-ca/">Palo Alto, CA</a><a href="../../city/burbank-ca/">Burbank, CA</a><a href="../../city/costa-mesa-ca/">Costa Mesa, CA</a><a href="../../city/daly-city-ca/">Daly City, CA</a><a href="../../city/fremont-ca/">Fremont, CA</a><a href="../../city/los-gatos-ca/">Los Gatos, CA</a><a href="../../city/oakland-ca/">Oakland, CA</a><a href="../../city/pasadena-ca/" aria-current="page">Pasadena, CA</a><a href="../../city/redondo-beach-ca/">Redondo Beach, CA</a><a href="../../city/rosemead-ca/">Rosemead, CA</a><a href="../../city/tacoma/">Tacoma</a></nav>
-<div class="grid" id="grid"><a class="tile" href="../../dish/c9723674-49f1-44a9-844f-14236c249a67/" data-a="1.0000" data-name="Eggs &amp; Toast" data-place="Woon" data-city="Pasadena, CA" data-score="7.8" data-tone="rgb(255,194,73)" data-photo="https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/a813feac-6068-4e60-99a2-d732bae73cae.jpg" data-maps="https://maps.apple.com/?q=Woon&amp;ll=34.1689618,-118.1219551" data-when="Oct 13, 2026"><img src="https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/a813feac-6068-4e60-99a2-d732bae73cae.jpg" alt="Eggs &amp; Toast at Woon" width="600" height="600" loading="lazy" decoding="async"><span class="cap"><b>Eggs &amp; Toast</b><span>Woon</span></span><span class="score" style="background:rgb(255,194,73)">7.8</span></a></div>
+<section class="lead"><h1>People ate 99 dishes in 17 cities.</h1></section>
+<nav class="cities" aria-label="Cities"><a href="../../">Everywhere</a><a href="../../city/los-angeles-ca/">Los Angeles</a><a href="../../city/san-francisco-ca/">San Francisco</a><a href="../../city/seattle-wa/">Seattle</a><a href="../../city/culver-city-ca/">Culver City</a><a href="../../city/new-york-ny/">New York</a><a href="../../city/west-hollywood-ca/">West Hollywood</a><a href="../../city/palo-alto-ca/">Palo Alto</a><a href="../../city/burbank-ca/">Burbank</a><a href="../../city/costa-mesa-ca/">Costa Mesa</a><a href="../../city/daly-city-ca/">Daly City</a><a href="../../city/fremont-ca/">Fremont</a><a href="../../city/los-gatos-ca/">Los Gatos</a><a href="../../city/oakland-ca/">Oakland</a><a href="../../city/pasadena-ca/" aria-current="page">Pasadena</a><a href="../../city/redondo-beach-ca/">Redondo Beach</a><a href="../../city/rosemead-ca/">Rosemead</a><a href="../../city/tacoma/">Tacoma</a></nav>
+<div class="grid" id="grid"><a class="tile app" id="app-tile" data-a="0.75" href="https://apps.apple.com/us/app/ate10/id6818437642" target="_blank" rel="noopener" aria-label="Get Ate10 on the App Store"><img class="icon" src="../../assets/icon.png" alt="" width="52" height="52" fetchpriority="high"><span><p>Rate every dish you eat, out of 10.</p><span class="get"><img fetchpriority="high" src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="120" height="40"></span></span></a><a class="tile" href="../../dish/c9723674-49f1-44a9-844f-14236c249a67/" data-a="1.0000" data-name="Eggs &amp; Toast" data-place="Woon" data-city="Pasadena, CA" data-score="7.8" data-tone="rgb(255,194,73)" data-photo="https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/a813feac-6068-4e60-99a2-d732bae73cae.jpg" data-maps="https://maps.apple.com/?q=Woon&amp;ll=34.1689618,-118.1219551" data-when="Oct 13, 2026"><img src="https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/a813feac-6068-4e60-99a2-d732bae73cae.jpg" alt="Eggs &amp; Toast at Woon" width="600" height="600" loading="lazy" decoding="async"><span class="cap"><q>Milk bread and chive soft scrambled eggs. The jam is a little spicy 🔥</q><b>Eggs &amp; Toast</b><span>Woon</span></span><span class="score" style="background:rgb(255,194,73)">7.8</span></a></div>
 </main>
+<script>
+  {
+    const ball = document.getElementById("ball"), n = document.getElementById("ball-n"), tones = ["rgb(185,166,255)","rgb(205,153,248)","rgb(224,140,240)","rgb(240,126,211)","rgb(255,111,181)","rgb(255,126,138)","rgb(255,159,90)","rgb(255,203,69)","rgb(215,236,62)","rgb(166,232,58)"];
+    if (ball) {
+      // The face turns toward the pointer: the number slides toward it on the ball's curve (foreshortened as it nears
+      // the edge) and leans the same way.
+      addEventListener("pointermove", (e) => {
+        const r = ball.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy) || 1, reach = Math.min(1, d / 260), ang = Math.atan2(dy, dx), lean = reach * 0.9;
+        const off = Math.sin(lean) * 4.2;
+        ball.style.setProperty("--x", (Math.cos(ang) * off).toFixed(2) + "px");
+        ball.style.setProperty("--y", (Math.sin(ang) * off).toFixed(2) + "px");
+        ball.style.setProperty("--ry", (Math.cos(ang) * lean * 57).toFixed(1) + "deg");
+        ball.style.setProperty("--rx", (-Math.sin(ang) * lean * 57).toFixed(1) + "deg");
+        ball.style.setProperty("--k", (1 - reach * .12).toFixed(3));
+      });
+      // A tap counts 1 to 10, quick then easing into the 10, each number in its score colour.
+      let counting = false;
+      ball.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (counting) return;
+        counting = true;
+        let i = 1;
+        const step = () => {
+          n.textContent = String(i);
+          ball.style.setProperty("--c", tones[i - 1]);
+          ball.classList.remove("pop"); void ball.offsetWidth; ball.classList.add("pop");
+          if (i < 10) { i++; setTimeout(step, 50 + i * i * 2.2); } else counting = false;
+        };
+        step();
+      });
+    }
+  }
+// The app tile is a plain link to the App Store (the feed's tiles open a dish over the page instead).
+document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopPropagation());
+{
+  // The intro's numbers count up from 0 over a second and a half, quick at first and easing into their figures.
+  const nums = [...document.querySelectorAll(".cloud .num")];
+  nums.forEach((el) => { el.style.width = el.getBoundingClientRect().width + "px"; el.classList.add("counting"); el.textContent = "0"; });
+  const show = (el, v) => { el.textContent = v.toLocaleString("en-US"); };
+  let settled = false;
+  const settle = () => { if (settled) return; settled = true; nums.forEach((el) => { show(el, Number(el.dataset.n)); el.classList.remove("counting"); el.style.width = ""; }); };
+  // Hold each number's width in the page's own font (measured once the font is in, not in the fallback before it).
+  document.fonts?.ready.then(() => { if (settled) return; nums.forEach((el) => {
+    const was = el.textContent; el.style.width = ""; el.classList.remove("counting"); el.textContent = Number(el.dataset.n).toLocaleString("en-US");
+    el.style.width = el.getBoundingClientRect().width + "px"; el.classList.add("counting"); el.textContent = was; }); });
+  const t0 = performance.now() + 400, T = 1500;
+  const tick = (now) => {
+    if (settled) return;
+    const t = Math.min(1, Math.max(0, (now - t0) / T)), e = 1 - Math.pow(1 - t, 4);
+    nums.forEach((el) => show(el, Math.round(Number(el.dataset.n) * e)));
+    if (t < 1) requestAnimationFrame(tick); else settle();
+  };
+  requestAnimationFrame(tick);
+  window.__rolled = settle;
+}
+{
+  const cloud = document.getElementById("cloud"), space = document.getElementById("space"), doc = document.documentElement;
+  const extra = ["https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/13a40cb2-0c43-455c-80e1-c676f8160522.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/dae6de0e-a3ea-4e83-ba3b-80a6346850db.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/cdc12b96-b32a-4341-b300-e2bc0a23042d.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/23f638d3-25e3-4408-914f-b72649ee76c6.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/02cc0e62-74c5-43d9-805d-6c189e34388b.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/0275c3c6-5be1-4fdc-a2a2-11ba99c468bb.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/74ad4b15-7c84-466d-a0ef-aad61285c15c/d8570133-df41-4819-8b67-1f8f4288d37c.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/74ad4b15-7c84-466d-a0ef-aad61285c15c/eab39118-6303-47b6-a733-d573788505c9.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/74ad4b15-7c84-466d-a0ef-aad61285c15c/afd664c5-12bb-4367-8fe8-8360aa28327b.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/74ad4b15-7c84-466d-a0ef-aad61285c15c/abe5c502-c0ca-4104-a394-295bd73d9190.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/74ad4b15-7c84-466d-a0ef-aad61285c15c/56e0b4cf-a653-4ef9-9e73-533ab00ca05e.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/74ad4b15-7c84-466d-a0ef-aad61285c15c/b565f16f-2a4e-4310-8ded-97e49450c2e9.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/9daac87c-9659-47f1-a3a5-2f7fdc9b713c/1ca9bf74-42d9-4b57-95d9-89dd58104dde.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/9daac87c-9659-47f1-a3a5-2f7fdc9b713c/f572afd4-68a8-4d61-89b5-afbf5f90b2f6.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/9daac87c-9659-47f1-a3a5-2f7fdc9b713c/fe03252e-93ef-4701-a0d2-b72e47447432.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/9daac87c-9659-47f1-a3a5-2f7fdc9b713c/21391da3-ec48-4a55-868e-62d49ba0160d.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/9daac87c-9659-47f1-a3a5-2f7fdc9b713c/9f9f3608-dba8-40b7-b875-a9cec1eea770.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/556cd525-c156-43b9-9ee0-1faee8c0bb80/313d4dd1-2571-48b8-8917-52b8b53c6b4e.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/9daac87c-9659-47f1-a3a5-2f7fdc9b713c/6b38d2e9-2a8b-45a1-808d-ed44b125d956.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/9daac87c-9659-47f1-a3a5-2f7fdc9b713c/855ac2ae-03b3-459d-a0e9-a14e34cac890.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/9daac87c-9659-47f1-a3a5-2f7fdc9b713c/873d55cc-6272-4efe-b2da-390fcd05b15e.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/9daac87c-9659-47f1-a3a5-2f7fdc9b713c/feee1f07-1992-4ee3-be04-8148c361021e.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/c6d388e3-6466-42d9-b257-8c61babd8dab.jpg","https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/eb198c29-1a00-4fbe-9b3d-0d071afe51cd/a3c6a661-5b39-4fda-9ac8-143ad59ec0ef.jpg"];
+  // Once a visit: moving between cities (or back to a page) goes straight to the feed.
+  let seen = false;
+  try { seen = sessionStorage.getItem("ate10-intro") === "1"; sessionStorage.setItem("ate10-intro", "1"); } catch (e) {}
+  if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) { cloud.hidden = true; window.__rolled?.(); }
+  else {
+    doc.classList.add("waiting");
+    scrollTo(0, 0);
+    // Once the feed's grid is laid out (site.js): the photos in its first screen are the ones that will land there,
+    // so they float in the cloud first, then others from everywhere fill it out.
+    addEventListener("DOMContentLoaded", () => {
+      const tiles = [...document.querySelectorAll(".grid .tile")];
+      const inView = tiles.filter((t) => !t.classList.contains("app") && t.getBoundingClientRect().top < innerHeight);
+      const items = inView.map((t) => ({ src: t.querySelector("img").currentSrc || t.querySelector("img").src, a: parseFloat(t.dataset.a) || 1, tile: t }))
+        .concat(extra.map((src) => ({ src, a: 1 })));
+      const N = Math.min(items.length, innerWidth < 720 ? 30 : 42);
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      // Each photo's place in the space: spread evenly over a sphere (a Fibonacci spiral), stretched to the screen's
+      // shape, each a little nearer or farther than the next so it reads as depth, not a shell.
+      const pts = items.slice(0, N).map((it, i) => {
+        const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), th = i * golden;
+        const depth = .78 + .32 * ((i * 7919) % 13) / 12;
+        const im = new Image();
+        im.alt = ""; im.decoding = "async"; im.src = it.src;
+        // Shown once it has loaded, growing in from a point (photos are never see-through).
+        const p = { ...it, im, x: Math.cos(th) * r * depth, y: y * depth, z: Math.sin(th) * r * depth, k: 0, up: (y || (i % 2 ? 1 : -1)) > 0 ? 1 : -1 };
+        // Only once it's decoded and ready to paint, so no empty grey square ever shows.
+        im.decode().then(() => { p.shown = performance.now() + i * 25; }, () => {});
+        space.appendChild(im);
+        return p;
+      });
+      let W, H, size, tw = 0, th2 = 0;
+      const title = cloud.querySelector("h1"), P = 1100;
+      const measure = () => {
+        W = innerWidth; H = innerHeight; size = Math.max(58, Math.min(124, Math.min(W, H) * .15));
+        const box = title.getBoundingClientRect(); tw = box.width / 2; th2 = box.height / 2;
+        for (const p of pts) {
+          const w = p.a >= 1 ? size : size * p.a, h = p.a >= 1 ? size / p.a : size;
+          Object.assign(p.im.style, { width: w + "px", height: h + "px", marginLeft: -w / 2 + "px", marginTop: -h / 2 + "px", borderRadius: Math.min(w, h) * .2 + "px" });
+          p.w = w; p.h = h;
+        }
+      };
+      measure();
+      addEventListener("resize", measure);
+
+      // The turn: slow, round the vertical, with a little tilt toward the pointer. Photos face the viewer always
+      // (they turn round the line, not with it). One coming round in front of the line fades back so it stays legible.
+      let angle = 0, tiltX = -.18, tiltY = 0, wantX = -.18, wantY = 0, last = performance.now(), running = true;
+      addEventListener("pointermove", (e) => { wantY = (e.clientX / W - .5) * .5; wantX = -.18 - (e.clientY / H - .5) * .3; });
+      function frame(now) {
+        if (!running) return;
+        const dt = Math.min(48, now - last) / 1000; last = now;
+        angle += dt * .16;
+        tiltX += (wantX - tiltX) * .04; tiltY += (wantY - tiltY) * .04;
+        const ca = Math.cos(angle + tiltY), sa = Math.sin(angle + tiltY), cx = Math.cos(tiltX), sx = Math.sin(tiltX);
+        const rx = W * .5, ry = H * .38, rz = Math.min(W, H) * .65;
+        const smooth = (e0, e1, v) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+        for (const p of pts) {
+          let X = p.x * ca + p.z * sa, Z = -p.x * sa + p.z * ca, Y = p.y;
+          const Y2 = Y * cx - Z * sx; Z = Y * sx + Z * cx; Y = Y2;
+          const px = X * rx, pz = Z * rz;
+          let py = Y * ry;
+          // The words keep a clear space: where a photo would cross the line (in front or behind), its path bends
+          // over or under it, smoothly, as on screen (seen through the perspective), so nothing ever covers the text.
+          const k = P / (P - pz), sxp = px * k, half = (p.h / 2) * k, halfW = (p.w / 2) * k;
+          const inside = 1 - smooth(tw + halfW * .2, tw + halfW + 28, Math.abs(sxp));
+          const clear = th2 + half + 18;
+          let syp = py * k;
+          if (inside > 0) syp = syp + (p.up * Math.max(Math.abs(syp), clear) - syp) * inside;
+          py = syp / k;
+          // Growing in once loaded.
+          if (p.shown && p.k < 1) p.k = Math.min(1, Math.max(0, (now - p.shown) / 520));
+          const g = p.k ? 1 - Math.pow(1 - p.k, 3) : 0;
+          p.im.style.transform = "translate3d(" + px + "px," + py + "px," + pz + "px) scale(" + g + ")";
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      // Organise: each photo flies from where it floats (its place on screen right now) to its tile in the feed,
+      // nearest the top first; the others drift off. The line moves up into the page's title as it goes.
+      let gone = false;
+      function organise() {
+        if (gone) return;
+        gone = true;
+        window.__rolled?.();
+        running = false;
+        const spring = "cubic-bezier(.22,1,.36,1)";
+        const order = pts.filter((p) => p.tile).sort((a, b) => a.tile.getBoundingClientRect().top - b.tile.getBoundingClientRect().top);
+        pts.forEach((p) => {
+          const from = p.im.getBoundingClientRect(), op = 1;
+          document.body.appendChild(p.im);
+          p.im.className = "flying";
+          Object.assign(p.im.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px", margin: 0, transform: "none", opacity: op });
+          if (p.tile) {
+            const to = p.tile.getBoundingClientRect(), k = order.indexOf(p);
+            p.im.animate([
+              { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px", borderRadius: p.im.style.borderRadius, opacity: op },
+              { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px", borderRadius: "28px", opacity: 1 },
+            ], { duration: 900, delay: k * 40, easing: spring, fill: "forwards" });
+          } else {
+            const cx = innerWidth / 2, cy = innerHeight / 2, mx = from.left + from.width / 2 - cx, my = from.top + from.height / 2 - cy;
+            // The rest leave the way they're facing: out past the screen's edge, never fading.
+            const far = Math.max(innerWidth, innerHeight) / Math.max(1, Math.hypot(mx, my));
+            p.im.animate([{ transform: "none" }, { transform: "translate(" + mx * far * 1.1 + "px," + my * far * 1.1 + "px) scale(1.3)" }],
+              { duration: 750, easing: "cubic-bezier(.55,0,.75,.2)", fill: "forwards" });
+          }
+        });
+        // The line glides up into the page's title: the same words, centred in both, so it moves and settles to
+        // its size rather than fading from one to the other.
+        const h = cloud.querySelector("h1"), target = document.querySelector(".lead h1");
+        const a = h.getBoundingClientRect(), b = target.getBoundingClientRect();
+        const scale = parseFloat(getComputedStyle(target).fontSize) / parseFloat(getComputedStyle(h).fontSize);
+        h.animate([{ transform: "translate(-50%, -50%)" }, { transform: "translate(-50%, calc(-50% + " + (b.top - a.top - (a.height - a.height * scale) / 2) + "px)) scale(" + scale + ")" }],
+          { duration: 820, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" });
+        target.style.visibility = "hidden";
+        cloud.querySelector(".hint").style.opacity = "0";
+        cloud.animate([{ backgroundColor: "#fff" }, { backgroundColor: "rgba(255,255,255,0)" }], { duration: 500, delay: 250, fill: "forwards" });
+        cloud.style.pointerEvents = "none";
+        setTimeout(() => { document.querySelector(".cities").classList.add("rise"); doc.classList.remove("waiting"); 
+          tiles.forEach((t) => { if (!order.some((p) => p.tile === t)) { t.style.opacity = "0"; } }); }, 380);
+        const end = 900 + order.length * 40;
+        setTimeout(() => {
+          order.forEach((p) => { p.tile.style.opacity = "1"; p.tile.classList.add("landed"); });
+          tiles.forEach((t, i) => { if (!t.classList.contains("landed")) { t.style.opacity = ""; t.classList.add("rise"); } });
+          pts.forEach((p) => p.im.remove());
+          target.style.visibility = "";
+          cloud.hidden = true;
+        }, end);
+        // While they fly, the tiles they're landing on stay hidden (no double).
+        order.forEach((p) => { p.tile.style.opacity = "0"; });
+      }
+      cloud.addEventListener("click", organise);
+      cloud.addEventListener("keydown", (e) => { if (["Enter", " ", "ArrowDown", "PageDown"].includes(e.key)) { e.preventDefault(); organise(); } });
+      addEventListener("wheel", (e) => { if (e.deltaY > 4) organise(); }, { passive: true });
+      let y0 = null;
+      cloud.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+      cloud.addEventListener("touchmove", (e) => { if (y0 != null && y0 - e.touches[0].clientY > 12) organise(); }, { passive: true });
+    });
+  }
+}
+</script>
 <footer class="foot">
   <a href="https://apps.apple.com/us/app/ate10/id6818437642" target="_blank" rel="noopener">Get Ate10</a>
   <a href="../../privacy.html">Privacy</a>
