@@ -96,14 +96,16 @@
       im.style.transform = "rotateY(" + c.lon * deg + "deg) rotateX(" + c.lat * deg + "deg) translateZ(" + r + "px)";
     });
     const build = () => {
-      const R = globe.clientWidth * .5, side = globe.clientWidth * .19, pitch = side * 1.12;
+      // 12px between tiles, every way: rows a tile plus 12 apart (along the surface), and in each row the tiles
+      // widened a touch so the row closes on itself with exactly 12 between each.
+      const R = globe.clientWidth * .5, side = globe.clientWidth * .19, gap = 12, pitch = side + gap;
       const step = pitch / R, rows = [];
       for (let lat = 0; lat < Math.PI / 2 - step * .35; lat += step) { rows.push(lat); if (lat) rows.push(-lat); }
       cells = [];
       rows.sort((a, b) => b - a).forEach((lat, r) => {
-        const count = Math.max(1, Math.floor(2 * Math.PI * R * Math.cos(lat) / pitch));
-        const shift = (r % 2) * .5;   // brick-offset rows, as a woven grid
-        for (let k = 0; k < count; k++) cells.push({ lat, lon: ((k + shift) / count) * 2 * Math.PI });
+        const around = 2 * Math.PI * R * Math.cos(lat), count = Math.max(1, Math.round(around / pitch));
+        const width = around / count - gap;
+        for (let k = 0; k < count; k++) cells.push({ lat, lon: (k / count) * 2 * Math.PI, width });
       });
       globe.textContent = "";
       imgs = cells.map((c, i) => {
@@ -111,6 +113,10 @@
         im.alt = ""; im.decoding = "async";
         im.addEventListener("load", () => im.classList.add("on"));
         im.src = pics[i % pics.length];
+        im.style.width = c.width + "px";
+        im.style.height = side + "px";
+        im.style.margin = (-side / 2) + "px 0 0 " + (-c.width / 2) + "px";
+        im.style.borderRadius = (side * .26) + "px";
         globe.appendChild(im);
         return im;
       });
@@ -123,7 +129,7 @@
     // not a flat zoom: the sphere opens up, every tile flying outward along its own direction while it keeps
     // turning, so the near ones rush past the viewer and you end up inside it, the far side's tiles (seen from
     // within now) sweeping round you as it all thins away.
-    const IN = 1600, HOLD = 800, OUT = 1300;
+    const IN = 1800, HOLD = 2600, OUT = 1300;
     const ease = (t) => 1 - Math.pow(1 - t, 3), inOut = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     let angle = 0, last = performance.now(), start = last, out = 0, done = false, inside = false;
     const tilt = -16;
@@ -131,9 +137,9 @@
       const dt = Math.min(48, now - last) / 1000; last = now;
       const t = now - start;
       let v;   // degrees a second
-      if (t < IN) v = 30 + 520 * (1 - ease(t / IN));
-      else if (t < IN + HOLD) v = 30;
-      else { out = Math.min(1, (t - IN - HOLD) / OUT); v = 30 + 160 * inOut(out); }
+      if (t < IN) v = 18 + 160 * (1 - ease(t / IN));   // a slow, easy turn
+      else if (t < IN + HOLD) v = 18;
+      else { out = Math.min(1, (t - IN - HOLD) / OUT); v = 18 + 150 * inOut(out); }
       angle += v * dt;
       if (out > 0) {
         place(globe.clientWidth * .5 * (1 + 7 * inOut(out)));
