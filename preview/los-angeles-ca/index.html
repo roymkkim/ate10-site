@@ -174,8 +174,8 @@
         im.alt = ""; im.decoding = "async"; im.src = it.src;
         // Shown once it has loaded, growing in from a point (photos are never see-through).
         const p = { ...it, im, x: Math.cos(th) * r * depth, y: y * depth, z: Math.sin(th) * r * depth, k: 0, up: (y || (i % 2 ? 1 : -1)) > 0 ? 1 : -1 };
-        im.addEventListener("load", () => { p.shown = performance.now() + i * 25; });
-        if (im.complete && im.naturalWidth) p.shown = performance.now();
+        // Only once it's decoded and ready to paint, so no empty grey square ever shows.
+        im.decode().then(() => { p.shown = performance.now() + i * 25; }, () => {});
         space.appendChild(im);
         return p;
       });
