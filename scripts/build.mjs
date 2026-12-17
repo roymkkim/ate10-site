@@ -391,7 +391,7 @@ function previewPage(c, posts, cities, all) {
   .cloud[hidden] { display: none; }
   .space { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
   .space img { position: absolute; object-fit: cover; background: var(--soft); opacity: 0; transition: opacity .5s; will-change: transform; }
-  .space img.on { opacity: var(--o, 1); }
+  .space img.on { opacity: var(--o, 1); transition: none; }
   .cloud h1 { position: absolute; left: 50%; top: 50%; width: min(16em, calc(100vw - 48px)); margin: 0; transform: translate(-50%, -50%);
     font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-align: center; text-wrap: balance; }
   .cloud .hint { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 28px); transform: translateX(-50%); color: var(--ink3);
@@ -477,9 +477,9 @@ ${grid(posts, root)}
           let X = p.x * ca + p.z * sa, Z = -p.x * sa + p.z * ca, Y = p.y;
           const Y2 = Y * cx - Z * sx; Z = Y * sx + Z * cx; Y = Y2;
           const px = X * rx, py = Y * ry, pz = Z * rz;
-          // In front and over the line: let it fade back.
-          const over = pz > 0 ? Math.max(Math.abs(px) / (W * .42), Math.abs(py) / (H * .16)) : 2;
-          p.im.style.setProperty("--o", String(over < 1 ? .25 + .75 * over * over : 1));
+          // Over the line (in front or behind): it fades right back, so the words stay clear in a quiet space.
+          const over = Math.max(Math.abs(px) / (W * .46), Math.abs(py) / (H * .13));
+          p.im.style.setProperty("--o", String(over < 1 ? .06 + .94 * Math.pow(over, 4) : 1));
           p.im.style.transform = "translate3d(" + px + "px," + py + "px," + pz + "px)";
         }
         requestAnimationFrame(frame);
