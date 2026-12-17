@@ -180,47 +180,6 @@ function chips(cities, root, on) {
 
 // MARK: Pages
 
-function homePage(posts, cities) {
-  const root = "./";
-  return (
-    head({
-      title: "Ate10 · What people are eating",
-      description: "Real dishes rated by real people at restaurants near you. See what to order, then get Ate10 to rate your own.",
-      path: "/",
-      image: posts[0]?.photo,
-      root,
-    }) +
-    `<main>
-<section class="intro"><h1>What people are eating</h1><p>Dishes rated on Ate10.</p></section>
-${chips(cities, root)}
-${grid(posts, root)}
-</main>
-` +
-    foot(root)
-  );
-}
-
-function cityPage(c, posts, cities) {
-  const root = "../../";
-  const rated = posts.filter((p) => p.rating != null).length;
-  return (
-    head({
-      title: `Best dishes in ${c.name} · Ate10`,
-      description: `${posts.length} dish${posts.length === 1 ? "" : "es"} rated in ${c.name} on Ate10: what to order at ${[...new Set(posts.map((p) => p.place))].slice(0, 3).join(", ")} and more.`,
-      path: `/city/${c.key}/`,
-      image: posts[0]?.photo,
-      root,
-    }) +
-    `<main>
-<section class="intro"><h1>Dishes in ${esc(c.name)}</h1><p>${rated} rating${rated === 1 ? "" : "s"} from people eating in ${esc(c.city)}.</p></section>
-${chips(cities, root, c.key)}
-${grid(posts, root)}
-</main>
-` +
-    foot(root)
-  );
-}
-
 function dishPage(d, more) {
   const root = "../../";
   const p = d.posts[0];
@@ -346,7 +305,7 @@ ${cities.map((c) => `<div class="grid" data-city="${c.key}"${c === first ? "" : 
 }
 
 
-// The preview's wordmark: "ate" as the app draws it, its 10 a small sphere in the score colours. The number sits on
+// The feed pages' wordmark: "ate" as the app draws it, its 10 a small sphere in the score colours. The number sits on
 // the sphere's face and turns toward the pointer (in perspective, as if the ball rolled to look at it); a tap counts
 // it up from 1 to 10, each number in its own score colour.
 const ATE_PATH = LOGO.match(/d="([^"]+)"/)[1].split("M832.34")[0];
@@ -399,14 +358,14 @@ const BALL_JS = `
     }
   }`;
 
-// MARK: The new city page (preview, /preview/<city>/)
+// MARK: The city page (and the home page, "Everywhere")
 // A white, quieter take on a city's page. It opens on "People ate n dishes in x cities." in the middle of the screen,
 // the feed's own photos floating in 3D space round it, turning slowly. A scroll (or a tap) and they organise
 // themselves: each photo flies from where it floats to its own place in the feed's grid, the line settles into the
-// page's title, and the feed is there. Not indexed or linked while it's a preview; the city's real page stays as is.
+// page's title, and the feed is there.
 
-function previewPage(c, posts, cities, all) {
-  const root = "../../";
+function feedPage(c, posts, cities, all) {
+  const root = c.key ? "../../" : "./";
   const n = all.length, x = cities.length;
   const line = `People ate ${n.toLocaleString("en-US")} dishes in ${x} ${x === 1 ? "city" : "cities"}.`;
   // Photos for the cloud besides the feed's own first ones: everywhere's newest (each a real post's photo).
@@ -419,14 +378,17 @@ function previewPage(c, posts, cities, all) {
   }
   return (
     head({
-      title: `Best dishes in ${c.name} · Ate10`,
-      description: `${posts.length} dishes rated in ${c.name} on Ate10.`,
+      title: c.key ? `Best dishes in ${c.name} · Ate10` : "Ate10 · What people are eating",
+      description: c.key
+        ? `${posts.length} dish${posts.length === 1 ? "" : "es"} rated in ${c.name} on Ate10: what to order at ${[...new Set(posts.map((p) => p.place))].slice(0, 3).join(", ")} and more.`
+        : "Real dishes rated by real people at restaurants near you. See what to order, then get Ate10 to rate your own.",
       logo: LOGO_BALL,
       store: false,
-      path: `/preview/${c.key}/`,
+      path: c.key ? `/city/${c.key}/` : `/`,
       image: posts[0]?.photo,
       root,
-      extra: `<meta name="robots" content="noindex">
+      extra: `<link rel="preload" as="image" href="${root}assets/icon.png" fetchpriority="high">
+<link rel="preload" as="image" href="${BADGE}" fetchpriority="high">
 <style>
   :root { --paper: #fff; --soft: #f2f2f2; }${BALL_CSS}
   body { background: #fff; }
@@ -438,10 +400,14 @@ function previewPage(c, posts, cities, all) {
   .lead { padding: 48px 0 0; text-align: center; }
   /* The first tile is Ate10's own: the app icon, a line, the App Store badge, on the feed's soft grey. */
   .tile.app { display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 3 / 4; padding: 18px; background: var(--soft); color: var(--ink); }
-  .tile.app .icon { width: 52px; height: 52px; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+  .tile.app { text-decoration: none; }
+  /* Until the icon and Apple's badge arrive, their shapes hold the place (ghosts in a darker grey), so the tile
+     never shows half-empty. */
+  .tile.app .icon { width: 52px; height: 52px; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); background: #e4e4e4; }
+  .tile.app .get img { border-radius: 7px; background: #e4e4e4; }
   .tile.app p { margin: 0; font-size: 19px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-wrap: balance; }
   .tile.app .get { display: inline-block; margin-top: 14px; line-height: 0; }
-  .tile.app .get img { height: 40px; width: auto; }
+  .tile.app .get img { height: 40px; width: 120px; }
   @media (min-width: 720px) { .tile.app { padding: 22px; } .tile.app p { font-size: 22px; } }
   .lead h1 { margin: 0 auto; max-width: 14em; text-wrap: balance; font-size: 30px; line-height: 1.08; font-weight: 500; letter-spacing: -.028em; }
   .cities { display: flex; justify-content: safe center; gap: 22px; overflow-x: auto; margin: 24px 0; padding: 0; line-height: 20px; scrollbar-width: none; font-size: 15px; letter-spacing: -.005em; }
@@ -490,12 +456,14 @@ function previewPage(c, posts, cities, all) {
 </div>
 <main>
 <section class="lead"><h1>${esc(line)}</h1></section>
-<nav class="cities" aria-label="Cities"><a href="${root}">Everywhere</a>${cities
-      .map((k) => `<a href="${root}${k.key === c.key ? "preview" : "city"}/${k.key}/"${k.key === c.key ? ' aria-current="page"' : ""}>${esc(k.city)}</a>`)
+<nav class="cities" aria-label="Cities"><a href="${root}"${c.key ? "" : ' aria-current="page"'}>Everywhere</a>${cities
+      .map((k) => `<a href="${root}city/${k.key}/"${k.key === c.key ? ' aria-current="page"' : ""}>${esc(k.city)}</a>`)
       .join("")}</nav>
-${grid(posts, root, true).replace('<div class="grid" id="grid">', `<div class="grid" id="grid"><div class="tile app" data-a="0.75"><img class="icon" src="${root}assets/icon.png" alt="" width="52" height="52"><div><p>Rate every dish you eat, out of 10.</p><a class="get" href="${APP_URL}" target="_blank" rel="noopener">${badge()}</a></div></div>`)}
+${grid(posts, root, true).replace('<div class="grid" id="grid">', `<div class="grid" id="grid"><a class="tile app" id="app-tile" data-a="0.75" href="${APP_URL}" target="_blank" rel="noopener" aria-label="Get Ate10 on the App Store"><img class="icon" src="${root}assets/icon.png" alt="" width="52" height="52" fetchpriority="high"><span><p>Rate every dish you eat, out of 10.</p><span class="get">${badge().replace("<img ", '<img fetchpriority="high" ')}</span></span></a>`)}
 </main>
 <script>${BALL_JS}
+// The app tile is a plain link to the App Store (the feed's tiles open a dish over the page instead).
+document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopPropagation());
 {
   // The intro's numbers count up from 0 over a second and a half, quick at first and easing into their figures.
   const nums = [...document.querySelectorAll(".cloud .num")];
@@ -520,7 +488,10 @@ ${grid(posts, root, true).replace('<div class="grid" id="grid">', `<div class="g
 {
   const cloud = document.getElementById("cloud"), space = document.getElementById("space"), doc = document.documentElement;
   const extra = ${JSON.stringify(extra).replace(/</g, "\\u003c")};
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) cloud.hidden = true;
+  // Once a visit: moving between cities (or back to a page) goes straight to the feed.
+  let seen = false;
+  try { seen = sessionStorage.getItem("ate10-intro") === "1"; sessionStorage.setItem("ate10-intro", "1"); } catch (e) {}
+  if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) { cloud.hidden = true; window.__rolled?.(); }
   else {
     doc.classList.add("waiting");
     scrollTo(0, 0);
@@ -688,17 +659,14 @@ async function main() {
   await rm(join(ROOT, "city"), { recursive: true, force: true });
   await rm(join(ROOT, "dish"), { recursive: true, force: true });
 
-  await writeFile(join(ROOT, "index.html"), homePage(posts, cities));
+  // The home page and every city's page: the new design (the intro, the feed, captions, the app tile).
+  await writeFile(join(ROOT, "index.html"), feedPage({ key: "", name: "Everywhere", city: "Everywhere" }, posts, cities, posts));
   for (const c of cities) {
     await mkdir(join(ROOT, "city", c.key), { recursive: true });
-    await writeFile(join(ROOT, "city", c.key, "index.html"), cityPage(c, c.posts, cities));
+    await writeFile(join(ROOT, "city", c.key, "index.html"), feedPage(c, c.posts, cities, posts));
   }
-  // The new city page, as a preview (Los Angeles for now).
+  // The preview is the real page now: its old address goes.
   await rm(join(ROOT, "preview"), { recursive: true, force: true });
-  for (const c of cities.filter((k) => k.key === "los-angeles-ca")) {
-    await mkdir(join(ROOT, "preview", c.key), { recursive: true });
-    await writeFile(join(ROOT, "preview", c.key, "index.html"), previewPage(c, c.posts, cities, posts));
-  }
   for (const d of byDish.values()) {
     const key = cityKey(d.posts[0]);
     const more = byCity.get(key).posts.filter((p) => p.dish !== d.id).slice(0, 12);
