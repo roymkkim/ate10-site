@@ -622,7 +622,11 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
         cloud.animate([{ backgroundColor: "#fff" }, { backgroundColor: "rgba(255,255,255,0)" }], { duration: 500, delay: 250, fill: "forwards" });
         cloud.style.pointerEvents = "none";
         setTimeout(() => { document.querySelector(".cities").classList.add("rise"); doc.classList.remove("waiting"); 
-          tiles.forEach((t) => { if (!order.some((p) => p.tile === t)) { t.style.opacity = "0"; } }); }, 380);
+          // The app tile comes straight in with the cities (no empty slot while the photos fly); the rest of
+          // the feed waits for them to land.
+          const app = document.getElementById("app-tile");
+          if (app) { app.classList.add("rise", "landed"); app.style.animationDelay = "40ms"; }
+          tiles.forEach((t) => { if (t !== app && !order.some((p) => p.tile === t)) { t.style.opacity = "0"; } }); }, 300);
         const end = 900 + order.length * 40;
         setTimeout(() => {
           order.forEach((p) => { p.tile.style.opacity = "1"; p.tile.classList.add("landed"); });
