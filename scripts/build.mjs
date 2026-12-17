@@ -96,7 +96,7 @@ const maps = (p) => `https://maps.apple.com/?q=${encodeURIComponent(p.place)}&ll
 
 // MARK: Page pieces
 
-function head({ title, description, path, image, root, extra = "", appArg }) {
+function head({ title, description, path, image, root, extra = "", appArg, logo = LOGO }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -130,7 +130,7 @@ ${extra}
 </head>
 <body>
 <header class="bar">
-  <a class="logo" href="${root}" aria-label="Ate10 home">${LOGO}</a>
+  <a class="logo" href="${root}" aria-label="Ate10 home">${logo}</a>
   <a class="store" href="${APP_URL}" target="_blank" rel="noopener">${badge()}</a>
 </header>
 `;
@@ -345,6 +345,59 @@ ${cities.map((c) => `<div class="grid" data-city="${c.key}"${c === first ? "" : 
 }
 
 
+// The preview's wordmark: "ate" as the app draws it, its 10 a small sphere in the score colours. The number sits on
+// the sphere's face and turns toward the pointer (in perspective, as if the ball rolled to look at it); a tap counts
+// it up from 1 to 10, each number in its own score colour.
+const ATE_PATH = LOGO.match(/d="([^"]+)"/)[1].split("M832.34")[0];
+const BALL_TONES = Array.from({ length: 10 }, (_, i) => tone(i + 1));
+const LOGO_BALL = `<span class="mark"><svg viewBox="0 0 576 401.38" width="40.6" height="28.3" aria-hidden="true"><path fill="currentColor" d="${ATE_PATH}"/></svg><span class="ball" id="ball" style="--c:${tone(10)}"><b id="ball-n">10</b></span></span>`;
+const BALL_CSS = `
+  .logo { display: inline-flex; }
+  .mark { position: relative; display: inline-block; width: 58.7px; height: 28.3px; }
+  .mark svg { display: block; width: 40.6px; height: 28.3px; }
+  /* The ball: lit from the top left (a highlight, the colour, a darker rim), the number on its face. */
+  .ball { position: absolute; left: 42.3px; top: 0; width: 17px; height: 17px; border-radius: 50%; perspective: 60px; cursor: pointer;
+    background: radial-gradient(circle at 34% 30%, color-mix(in srgb, #fff 55%, var(--c)) 0, var(--c) 46%, color-mix(in srgb, #000 22%, var(--c)) 100%);
+    box-shadow: inset -1px -1.5px 2px rgba(0,0,0,.12); transition: background-color .2s; }
+  .ball b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 9.5px/1 "General Sans", sans-serif;
+    letter-spacing: -.04em; color: var(--score-ink); transform: translate3d(var(--x, 0), var(--y, 0), 0) rotateY(var(--ry, 0)) rotateX(var(--rx, 0)) scale(var(--k, 1)); }
+  .ball.pop { animation: pop .18s ease-out; }
+  @keyframes pop { 50% { transform: scale(1.18); } }
+  @media (prefers-reduced-motion: reduce) { .ball b { transform: none; } }`;
+const BALL_JS = `
+  {
+    const ball = document.getElementById("ball"), n = document.getElementById("ball-n"), tones = ${JSON.stringify(BALL_TONES)};
+    if (ball) {
+      // The face turns toward the pointer: the number slides toward it on the ball's curve (foreshortened as it nears
+      // the edge) and leans the same way.
+      addEventListener("pointermove", (e) => {
+        const r = ball.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy) || 1, reach = Math.min(1, d / 260), ang = Math.atan2(dy, dx), lean = reach * 0.9;
+        const off = Math.sin(lean) * 4.2;
+        ball.style.setProperty("--x", (Math.cos(ang) * off).toFixed(2) + "px");
+        ball.style.setProperty("--y", (Math.sin(ang) * off).toFixed(2) + "px");
+        ball.style.setProperty("--ry", (Math.cos(ang) * lean * 57).toFixed(1) + "deg");
+        ball.style.setProperty("--rx", (-Math.sin(ang) * lean * 57).toFixed(1) + "deg");
+        ball.style.setProperty("--k", (1 - reach * .12).toFixed(3));
+      });
+      // A tap counts 1 to 10, quick then easing into the 10, each number in its score colour.
+      let counting = false;
+      ball.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (counting) return;
+        counting = true;
+        let i = 1;
+        const step = () => {
+          n.textContent = String(i);
+          ball.style.setProperty("--c", tones[i - 1]);
+          ball.classList.remove("pop"); void ball.offsetWidth; ball.classList.add("pop");
+          if (i < 10) { i++; setTimeout(step, 50 + i * i * 2.2); } else counting = false;
+        };
+        step();
+      });
+    }
+  }`;
+
 // MARK: The new city page (preview, /preview/<city>/)
 // A white, quieter take on a city's page. It opens on "People ate n dishes in x cities." in the middle of the screen,
 // the feed's own photos floating in 3D space round it, turning slowly. A scroll (or a tap) and they organise
@@ -367,24 +420,27 @@ function previewPage(c, posts, cities, all) {
     head({
       title: `Best dishes in ${c.name} · Ate10`,
       description: `${posts.length} dishes rated in ${c.name} on Ate10.`,
+      logo: LOGO_BALL,
       path: `/preview/${c.key}/`,
       image: posts[0]?.photo,
       root,
       extra: `<meta name="robots" content="noindex">
 <style>
-  :root { --paper: #fff; --soft: #f2f2f2; }
+  :root { --paper: #fff; --soft: #f2f2f2; }${BALL_CSS}
   body { background: #fff; }
   .bar { background: #fff; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .lead { padding: 48px 0 4px; text-align: center; }
-  .lead h1 { margin: 0 auto; max-width: 14em; text-wrap: balance; font-size: 32px; line-height: 1.08; font-weight: 500; letter-spacing: -.03em; }
-  .cities { display: flex; justify-content: safe center; gap: 22px; overflow-x: auto; padding: 22px 0 32px; scrollbar-width: none; font-size: 15px; letter-spacing: -.005em; }
+  /* One rhythm, in steps of 8: the bar to the title 40 (56 wide), the title to the cities 16, the cities to the
+     feed 24 (32 wide), the cities' own line box kept tight so each gap is what it says. */
+  .lead { padding: 40px 0 0; text-align: center; }
+  .lead h1 { margin: 0 auto; max-width: 14em; text-wrap: balance; font-size: 30px; line-height: 1.08; font-weight: 500; letter-spacing: -.028em; }
+  .cities { display: flex; justify-content: safe center; gap: 22px; overflow-x: auto; margin: 16px 0 24px; padding: 0; line-height: 20px; scrollbar-width: none; font-size: 15px; letter-spacing: -.005em; }
   .cities::-webkit-scrollbar { display: none; }
   .cities a { flex: none; color: var(--ink3); text-decoration: none; white-space: nowrap; }
   .cities a[aria-current] { color: var(--ink); }
   .tile .cap { padding: 48px 54px 12px 14px; background: linear-gradient(transparent, rgba(0,0,0,.42)); }
   .tile .cap b { font-weight: 500; }
   .foot { color: var(--ink3); }
-  @media (min-width: 720px) { .lead { padding-top: 88px; } .lead h1 { font-size: 56px; } .cities { padding-bottom: 44px; } }
+  @media (min-width: 720px) { .lead { padding-top: 56px; } .lead h1 { font-size: 44px; } .cities { margin: 20px 0 32px; } }
 
   /* The intro: the line in the middle, the photos floating round it in 3D. */
   .cloud { position: fixed; inset: 0; z-index: 30; background: #fff; overflow: hidden; perspective: 1100px; touch-action: none; cursor: pointer; }
@@ -393,10 +449,14 @@ function previewPage(c, posts, cities, all) {
   .space img { position: absolute; object-fit: cover; background: var(--soft); will-change: transform; }
   .cloud h1 { position: absolute; left: 50%; top: 50%; width: min(16em, calc(100vw - 48px)); margin: 0; transform: translate(-50%, -50%);
     font-size: 32px; line-height: 1.08; font-weight: 500; letter-spacing: -.03em; text-align: center; text-wrap: balance; transform-origin: 50% 0; }
+  /* The numbers tick up: each holds its final width the whole time (so the line never reflows), counting in
+     even-width figures and settling into the type's own at the end. */
+  .num { display: inline-block; text-align: center; }
+  .num.counting { font-variant-numeric: tabular-nums; }
   .cloud .hint { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 28px); transform: translateX(-50%); color: var(--ink3);
     line-height: 0; animation: nudge 1.8s ease-in-out infinite; }
   @keyframes nudge { 50% { transform: translate(-50%, 6px); } }
-  @media (min-width: 720px) { .cloud h1 { width: 14em; font-size: 56px; } }
+  @media (min-width: 720px) { .cloud h1 { width: 14em; font-size: 44px; } }
   /* Photos on their way to the feed: out of the 3D space, on the page's own plane. */
   .flying { position: fixed; z-index: 31; object-fit: cover; pointer-events: none; }
   /* While the intro shows, the feed waits under it; the photos that fly land as its tiles, and the rest fade in. */
@@ -410,7 +470,7 @@ function previewPage(c, posts, cities, all) {
     }) +
     `<div class="cloud" id="cloud" role="button" tabindex="0" aria-label="See the dishes">
   <div class="space" id="space"></div>
-  <h1>${esc(line)}</h1>
+  <h1>People ate <span class="num" data-n="${n}">${n.toLocaleString("en-US")}</span> dishes in <span class="num" data-n="${x}">${x}</span> ${x === 1 ? "city" : "cities"}.</h1>
   <span class="hint" aria-hidden="true"><svg viewBox="0 0 256 256" width="22" height="22"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></span>
 </div>
 <main>
@@ -420,7 +480,24 @@ function previewPage(c, posts, cities, all) {
       .join("")}</nav>
 ${grid(posts, root)}
 </main>
-<script>
+<script>${BALL_JS}
+{
+  // The intro's numbers count up from 0 over a second and a half, quick at first and easing into their figures.
+  const nums = [...document.querySelectorAll(".cloud .num")];
+  nums.forEach((el) => { el.style.width = el.getBoundingClientRect().width + "px"; el.classList.add("counting"); el.textContent = "0"; });
+  const show = (el, v) => { el.textContent = v.toLocaleString("en-US"); };
+  let settled = false;
+  const settle = () => { if (settled) return; settled = true; nums.forEach((el) => { show(el, Number(el.dataset.n)); el.classList.remove("counting"); }); };
+  const t0 = performance.now() + 400, T = 1500;
+  const tick = (now) => {
+    if (settled) return;
+    const t = Math.min(1, Math.max(0, (now - t0) / T)), e = 1 - Math.pow(1 - t, 4);
+    nums.forEach((el) => show(el, Math.round(Number(el.dataset.n) * e)));
+    if (t < 1) requestAnimationFrame(tick); else settle();
+  };
+  requestAnimationFrame(tick);
+  window.__rolled = settle;
+}
 {
   const cloud = document.getElementById("cloud"), space = document.getElementById("space"), doc = document.documentElement;
   const extra = ${JSON.stringify(extra).replace(/</g, "\\u003c")};
@@ -505,6 +582,7 @@ ${grid(posts, root)}
       function organise() {
         if (gone) return;
         gone = true;
+        window.__rolled?.();
         running = false;
         const spring = "cubic-bezier(.22,1,.36,1)";
         const order = pts.filter((p) => p.tile).sort((a, b) => a.tile.getBoundingClientRect().top - b.tile.getBoundingClientRect().top);
