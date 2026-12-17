@@ -346,7 +346,8 @@ ${cities.map((c) => `<div class="grid" data-city="${c.key}"${c === first ? "" : 
 
 
 // MARK: The new city page (preview, /preview/<city>/)
-// A white, quieter take on a city's page: it opens on a globe of the feed's own photos turning, with "People are
+// A white, quieter take on a city's page: it opens on a globe of the feed's own photos turning (as tiles, the feed's
+// rounded squares), with "People are
 // eating n dishes in x cities.", then the globe spins out (faster and larger as it fades) and the feed rises in under
 // the title. Not indexed or linked while it's a preview; the city's real page stays as it is.
 
@@ -390,7 +391,7 @@ function previewPage(c, posts, cities, all) {
   .intro2[hidden] { display: none; }
   .stage { width: var(--d); height: var(--d); perspective: 900px; --d: min(76vw, 360px); }
   .globe { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; will-change: transform; }
-  .globe img { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; object-fit: cover;
+  .globe img { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: calc(var(--s) * .22); object-fit: cover;
     background: var(--soft); backface-visibility: hidden; -webkit-backface-visibility: hidden; opacity: 0; transition: opacity .4s; --s: calc(var(--d) * .24); }
   .globe img.on { opacity: 1; }
   .intro2 h1 { margin: 0; max-width: 16em; text-wrap: balance; font-size: 28px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-align: center; transform-origin: 0 0; }
