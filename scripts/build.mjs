@@ -347,14 +347,14 @@ ${cities.map((c) => `<div class="grid" data-city="${c.key}"${c === first ? "" : 
 
 // MARK: The new city page (preview, /preview/<city>/)
 // A white, quieter take on a city's page: it opens on a globe of the feed's own photos turning (as tiles, the feed's
-// rounded squares), with "People are
-// eating n dishes in x cities.", then the globe spins out (faster and larger as it fades) and the feed rises in under
-// the title. Not indexed or linked while it's a preview; the city's real page stays as it is.
+// rounded squares, set on the sphere as a grid would be), with "People ate n dishes in x cities.", then the globe
+// opens up in 3D (its tiles flying outward past the viewer) and the feed rises in under the title.
+// Not indexed or linked while it's a preview; the city's real page stays as it is.
 
 function previewPage(c, posts, cities, all) {
   const root = "../../";
   const n = all.length, x = cities.length;
-  const line = `People are eating ${n.toLocaleString("en-US")} dishes in ${x} ${x === 1 ? "city" : "cities"}.`;
+  const line = `People ate ${n.toLocaleString("en-US")} dishes in ${x} ${x === 1 ? "city" : "cities"}.`;
   // The globe: this city's newest photos first, then everywhere's, 48 in all (each a real post's photo).
   const seen = new Set(), faces = [];
   for (const p of [...posts, ...all]) {
@@ -392,8 +392,9 @@ function previewPage(c, posts, cities, all) {
   .stage { width: var(--d); height: var(--d); perspective: 900px; --d: min(76vw, 360px); }
   .globe { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; will-change: transform; }
   .globe img { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: calc(var(--s) * .22); object-fit: cover;
-    background: var(--soft); backface-visibility: hidden; -webkit-backface-visibility: hidden; opacity: 0; transition: opacity .4s; --s: calc(var(--d) * .24); }
+    background: var(--soft); backface-visibility: hidden; -webkit-backface-visibility: hidden; opacity: 0; transition: opacity .4s; --s: calc(var(--d) * .19); }
   .globe img.on { opacity: 1; }
+  .globe.inside img { backface-visibility: visible; -webkit-backface-visibility: visible; }
   .intro2 h1 { margin: 0; max-width: 16em; text-wrap: balance; font-size: 28px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-align: center; transform-origin: 0 0; }
   @media (min-width: 720px) { .intro2 h1 { font-size: 40px; } }
   /* While the intro plays, the feed waits under it; then it rises in, tile by tile. */
@@ -422,34 +423,64 @@ ${grid(posts, root)}
   if (reduce) { intro.hidden = true; }
   else {
     doc.classList.add("waiting");
-    // Photos on a sphere (a Fibonacci spiral: evenly spread, no seams), each facing out.
-    const imgs = [...globe.querySelectorAll("img")], N = imgs.length, golden = Math.PI * (3 - Math.sqrt(5));
-    const R = () => globe.clientWidth * .5;
-    const place = () => imgs.forEach((im, i) => {
-      const y = 1 - 2 * (i + .5) / N, lat = Math.asin(y) * 180 / Math.PI, lon = (i * golden * 180 / Math.PI) % 360;
-      im.style.transform = "rotateY(" + lon + "deg) rotateX(" + lat + "deg) translateZ(" + R() + "px)";
+    // Photos on a sphere as the feed's tiles would sit in a grid, wrapped round it: rows of latitude an even step
+    // apart, each row as many tiles as fit its circumference, so every tile has the same gap to its neighbours and
+    // stands upright (no tile twisted). Photos repeat if the rows want more than there are.
+    const pics = [...globe.querySelectorAll("img")].map((im) => im.getAttribute("src"));
+    let imgs = [], cells = [];
+    const deg = 180 / Math.PI;
+    // Each tile: turned to its longitude and latitude, then out along its own direction by r (the radius).
+    const place = (r) => imgs.forEach((im, i) => {
+      const c = cells[i];
+      im.style.transform = "rotateY(" + c.lon * deg + "deg) rotateX(" + c.lat * deg + "deg) translateZ(" + r + "px)";
     });
-    place();
-    addEventListener("resize", place);
-    imgs.forEach((im) => { if (im.complete && im.naturalWidth) im.classList.add("on"); else im.addEventListener("load", () => im.classList.add("on")); });
+    const build = () => {
+      const R = globe.clientWidth * .5, side = globe.clientWidth * .19, pitch = side * 1.12;
+      const step = pitch / R, rows = [];
+      for (let lat = 0; lat < Math.PI / 2 - step * .35; lat += step) { rows.push(lat); if (lat) rows.push(-lat); }
+      cells = [];
+      rows.sort((a, b) => b - a).forEach((lat, r) => {
+        const count = Math.max(1, Math.floor(2 * Math.PI * R * Math.cos(lat) / pitch));
+        const shift = (r % 2) * .5;   // brick-offset rows, as a woven grid
+        for (let k = 0; k < count; k++) cells.push({ lat, lon: ((k + shift) / count) * 2 * Math.PI });
+      });
+      globe.textContent = "";
+      imgs = cells.map((c, i) => {
+        const im = new Image();
+        im.alt = ""; im.decoding = "async";
+        im.addEventListener("load", () => im.classList.add("on"));
+        im.src = pics[i % pics.length];
+        globe.appendChild(im);
+        return im;
+      });
+      place(R);
+    };
+    build();
+    let resized; addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(build, 150); });
 
-    // The spin: in fast and settling (a flick slowing down), a beat of cruising, then out: faster, larger, gone.
-    const IN = 1600, HOLD = 900, OUT = 1000;
-    const ease = (t) => 1 - Math.pow(1 - t, 3), easeIn = (t) => t * t * t;
-    let angle = 0, last = performance.now(), start = last, out = 0, done = false;
-    const tilt = -14;
+    // The spin: in fast and settling (a flick slowing down), a beat of cruising, then out. Out is a real 3D move,
+    // not a flat zoom: the sphere opens up, every tile flying outward along its own direction while it keeps
+    // turning, so the near ones rush past the viewer and you end up inside it, the far side's tiles (seen from
+    // within now) sweeping round you as it all thins away.
+    const IN = 1600, HOLD = 800, OUT = 1300;
+    const ease = (t) => 1 - Math.pow(1 - t, 3), inOut = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    let angle = 0, last = performance.now(), start = last, out = 0, done = false, inside = false;
+    const tilt = -16;
     function frame(now) {
       const dt = Math.min(48, now - last) / 1000; last = now;
       const t = now - start;
       let v;   // degrees a second
-      if (t < IN) v = 40 + 560 * (1 - ease(t / IN));
-      else if (t < IN + HOLD) v = 40;
-      else { out = Math.min(1, (t - IN - HOLD) / OUT); v = 40 + 900 * easeIn(out); }
+      if (t < IN) v = 30 + 520 * (1 - ease(t / IN));
+      else if (t < IN + HOLD) v = 30;
+      else { out = Math.min(1, (t - IN - HOLD) / OUT); v = 30 + 160 * inOut(out); }
       angle += v * dt;
-      const scale = 1 + 2.4 * easeIn(out);
-      globe.style.transform = "scale(" + scale + ") rotateX(" + tilt + "deg) rotateY(" + angle + "deg)";
-      globe.style.opacity = String(1 - ease(Math.max(0, (out - .25) / .75)));
-      if (out > .2 && !reveal.started) reveal();
+      if (out > 0) {
+        place(globe.clientWidth * .5 * (1 + 7 * inOut(out)));
+        if (!inside && out > .3) { inside = true; globe.classList.add("inside"); }
+      }
+      globe.style.transform = "rotateX(" + (tilt * (1 - inOut(out))) + "deg) rotateY(" + angle + "deg)";
+      globe.style.opacity = String(1 - ease(Math.max(0, (out - .45) / .55)));
+      if (out > .3 && !reveal.started) reveal();
       if (!done) requestAnimationFrame(frame);
     }
     // As the globe spins out, the line lifts toward the page's title and hands over to it, and the feed rises in
@@ -475,10 +506,10 @@ ${grid(posts, root)}
           .sort((p, q) => at(p).top - at(q).top || at(p).left - at(q).left);
         tiles.forEach((el, i) => { el.style.animationDelay = (120 + i * 45) + "ms"; el.classList.add("rise"); });
       }, 300);
-      setTimeout(() => { intro.hidden = true; done = true; }, 1100);
+      setTimeout(() => { intro.hidden = true; done = true; }, 1300);
     }
     // A tap or a key skips straight to the feed.
-    const skip = () => { if (!reveal.started) { start = performance.now() - IN - HOLD - OUT * .35; } };
+    const skip = () => { if (!reveal.started) { start = performance.now() - IN - HOLD - OUT * .3; } };
     intro.addEventListener("pointerdown", skip);
     addEventListener("keydown", skip, { once: true });
     requestAnimationFrame(frame);
