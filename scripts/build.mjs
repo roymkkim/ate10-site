@@ -328,9 +328,12 @@ const BALL_JS = `
   {
     const ball = document.getElementById("ball"), n = document.getElementById("ball-n"), tones = ${JSON.stringify(BALL_TONES)};
     if (ball) {
-      // The face turns toward the pointer: the number slides toward it on the ball's curve (foreshortened as it nears
+      // The face turns toward the mouse: the number slides toward it on the ball's curve (foreshortened as it nears
       // the edge) and leans the same way.
+      // Only a mouse is followed: on a phone the number looks straight ahead (a finger isn't something to watch).
+      const fine = matchMedia("(hover: hover) and (pointer: fine)");
       addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse" || !fine.matches) return;
         const r = ball.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
         const d = Math.hypot(dx, dy) || 1, reach = Math.min(1, d / 260), ang = Math.atan2(dy, dx), lean = reach * 0.9;
         const off = Math.sin(lean) * 4.2;
