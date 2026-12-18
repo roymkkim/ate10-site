@@ -28,6 +28,7 @@
     requestBatching: false,
   });
 </script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","name":"Best dishes in Fremont, CA","numberOfItems":1,"itemListElement":[{"@type":"ListItem","position":1,"url":"https://ate10.com/dish/a3b65daa-1a00-416d-9b17-627bc0ba5770/","name":"three cup chicken, three cup intestine, braised pork rice at Taipei Station"}]}</script>
 <link rel="preload" as="image" href="../../assets/icon.png" fetchpriority="high">
 <link rel="preload" as="image" href="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" fetchpriority="high">
 <style>
@@ -115,11 +116,11 @@
 </header>
 <div class="cloud" id="cloud" role="button" tabindex="0" aria-label="See the dishes">
   <div class="space" id="space"></div>
-  <h1>People ate <span class="num" data-n="99">99</span> dishes in <span class="num" data-n="17">17</span> cities.</h1>
+  <h1>People ate <span class="num" data-n="1">1</span> dish in Fremont.</h1>
   <span class="hint" aria-hidden="true"><svg viewBox="0 0 256 256" width="22" height="22"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></span>
 </div>
 <main>
-<section class="lead"><h1>People ate 99 dishes in 17 cities.</h1></section>
+<section class="lead"><h1>People ate 1 dish in Fremont.</h1></section>
 <nav class="cities" aria-label="Cities"><a href="../../">Everywhere</a><a href="../../city/los-angeles-ca/">Los Angeles</a><a href="../../city/san-francisco-ca/">San Francisco</a><a href="../../city/seattle-wa/">Seattle</a><a href="../../city/culver-city-ca/">Culver City</a><a href="../../city/new-york-ny/">New York</a><a href="../../city/west-hollywood-ca/">West Hollywood</a><a href="../../city/palo-alto-ca/">Palo Alto</a><a href="../../city/burbank-ca/">Burbank</a><a href="../../city/costa-mesa-ca/">Costa Mesa</a><a href="../../city/daly-city-ca/">Daly City</a><a href="../../city/fremont-ca/" aria-current="page">Fremont</a><a href="../../city/los-gatos-ca/">Los Gatos</a><a href="../../city/oakland-ca/">Oakland</a><a href="../../city/pasadena-ca/">Pasadena</a><a href="../../city/redondo-beach-ca/">Redondo Beach</a><a href="../../city/rosemead-ca/">Rosemead</a><a href="../../city/tacoma/">Tacoma</a></nav>
 <div class="grid" id="grid"><a class="tile app" id="app-tile" data-a="0.75" href="https://apps.apple.com/us/app/ate10/id6818437642" target="_blank" rel="noopener" aria-label="Get Ate10 on the App Store"><img class="icon" src="../../assets/icon.png" alt="" width="52" height="52" fetchpriority="high"><span><p>Rate every dish you eat, out of 10.</p><span class="get"><img fetchpriority="high" src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="120" height="40"></span></span></a><a class="tile" href="../../dish/a3b65daa-1a00-416d-9b17-627bc0ba5770/" data-a="1.0000" data-name="three cup chicken, three cup intestine, braised pork rice" data-place="Taipei Station" data-city="Fremont, CA" data-score="6.0" data-tone="rgb(255,126,138)" data-photo="https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/60a314c1-1d06-4e0a-bf16-325498c62e77/0f3c3f2b-a080-43a3-b803-5efd3e22eff3.jpg" data-maps="https://maps.apple.com/?q=Taipei%20Station&amp;ll=37.4762125,-121.9212415" data-when="Nov 10, 2026"><img src="https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/60a314c1-1d06-4e0a-bf16-325498c62e77/0f3c3f2b-a080-43a3-b803-5efd3e22eff3.jpg" alt="three cup chicken, three cup intestine, braised pork rice at Taipei Station" width="600" height="600" loading="lazy" decoding="async"><span class="cap"><b>three cup chicken, three cup intestine, braised pork rice</b><span>Taipei Station</span></span><span class="score" style="background:rgb(255,126,138)">6.0</span></a></div>
 </main>
@@ -204,7 +205,8 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
       const inView = tiles.filter((t) => !t.classList.contains("app") && t.getBoundingClientRect().top < innerHeight);
       const items = inView.map((t) => ({ src: t.querySelector("img").currentSrc || t.querySelector("img").src, a: parseFloat(t.dataset.a) || 1, tile: t }))
         .concat(extra.map((src) => ({ src, a: 1 })));
-      const N = Math.min(items.length, innerWidth < 720 ? 30 : 42);
+      // Lighter: 20 photos on a phone, 28 wide (the first screen's own, which the feed loads anyway, then others).
+      const N = Math.min(items.length, innerWidth < 720 ? 20 : 28);
       const golden = Math.PI * (3 - Math.sqrt(5));
       // Each photo's place in the space: spread evenly over a sphere (a Fibonacci spiral), stretched to the screen's
       // shape, each a little nearer or farther than the next so it reads as depth, not a shell.
@@ -212,7 +214,10 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
         const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), th = i * golden;
         const depth = .78 + .32 * ((i * 7919) % 13) / 12;
         const im = new Image();
-        im.alt = ""; im.decoding = "async"; im.src = it.src;
+        im.alt = ""; im.decoding = "async";
+        // The feed's own first-screen photos first; the others at low priority, after the page has painted.
+        if (!it.tile) im.fetchPriority = "low";
+        im.src = it.src;
         // Shown once it has loaded, growing in from a point (photos are never see-through).
         const p = { ...it, im, x: Math.cos(th) * r * depth, y: y * depth, z: Math.sin(th) * r * depth, k: 0, up: (y || (i % 2 ? 1 : -1)) > 0 ? 1 : -1 };
         // Only once it's decoded and ready to paint, so no empty grey square ever shows.
