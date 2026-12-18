@@ -366,8 +366,24 @@ const BALL_JS = `
 
 function feedPage(c, posts, cities, all) {
   const root = c.key ? "../../" : "./";
-  const n = all.length, x = cities.length;
-  const line = `People ate ${n.toLocaleString("en-US")} dishes in ${x} ${x === 1 ? "city" : "cities"}.`;
+  // The headline: everywhere's on the home page ("in 17 cities"), the city's own on its page ("in Los Angeles"), so
+  // each page says what it holds (and no two pages share one).
+  const n = c.key ? posts.length : all.length, x = cities.length, dishes = n === 1 ? "dish" : "dishes";
+  const where = c.key ? c.city : `${x} ${x === 1 ? "city" : "cities"}`;
+  const line = `People ate ${n.toLocaleString("en-US")} ${dishes} in ${where}.`;
+  // A list of the page's dishes for search engines (schema.org ItemList): each links its dish page.
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: c.key ? `Best dishes in ${c.name}` : "What people are eating",
+    numberOfItems: Math.min(posts.length, 50),
+    itemListElement: [...new Map(posts.map((p) => [p.dish, p])).values()].slice(0, 50).map((p, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: `${SITE}/dish/${p.dish}/`,
+      name: `${p.name} at ${p.place}`,
+    })),
+  };
   // Photos for the cloud besides the feed's own first ones: everywhere's newest (each a real post's photo).
   const seen = new Set(posts.slice(0, 24).map((p) => p.photo)), extra = [];
   for (const p of all) {
@@ -387,7 +403,8 @@ function feedPage(c, posts, cities, all) {
       path: c.key ? `/city/${c.key}/` : `/`,
       image: posts[0]?.photo,
       root,
-      extra: `<link rel="preload" as="image" href="${root}assets/icon.png" fetchpriority="high">
+      extra: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>
+<link rel="preload" as="image" href="${root}assets/icon.png" fetchpriority="high">
 <link rel="preload" as="image" href="${BADGE}" fetchpriority="high">
 <style>
   :root { --paper: #fff; --soft: #f2f2f2; }${BALL_CSS}
@@ -458,7 +475,7 @@ function feedPage(c, posts, cities, all) {
     }) +
     `<div class="cloud" id="cloud" role="button" tabindex="0" aria-label="See the dishes">
   <div class="space" id="space"></div>
-  <h1>People ate <span class="num" data-n="${n}">${n.toLocaleString("en-US")}</span> dishes in <span class="num" data-n="${x}">${x}</span> ${x === 1 ? "city" : "cities"}.</h1>
+  <h1>People ate <span class="num" data-n="${n}">${n.toLocaleString("en-US")}</span> ${dishes} in ${c.key ? esc(c.city) : `<span class="num" data-n="${x}">${x}</span> ${x === 1 ? "city" : "cities"}`}.</h1>
   <span class="hint" aria-hidden="true"><svg viewBox="0 0 256 256" width="22" height="22"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></span>
 </div>
 <main>
@@ -517,7 +534,8 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
       const inView = tiles.filter((t) => !t.classList.contains("app") && t.getBoundingClientRect().top < innerHeight);
       const items = inView.map((t) => ({ src: t.querySelector("img").currentSrc || t.querySelector("img").src, a: parseFloat(t.dataset.a) || 1, tile: t }))
         .concat(extra.map((src) => ({ src, a: 1 })));
-      const N = Math.min(items.length, innerWidth < 720 ? 30 : 42);
+      // Lighter: 20 photos on a phone, 28 wide (the first screen's own, which the feed loads anyway, then others).
+      const N = Math.min(items.length, innerWidth < 720 ? 20 : 28);
       const golden = Math.PI * (3 - Math.sqrt(5));
       // Each photo's place in the space: spread evenly over a sphere (a Fibonacci spiral), stretched to the screen's
       // shape, each a little nearer or farther than the next so it reads as depth, not a shell.
@@ -525,7 +543,10 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
         const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), th = i * golden;
         const depth = .78 + .32 * ((i * 7919) % 13) / 12;
         const im = new Image();
-        im.alt = ""; im.decoding = "async"; im.src = it.src;
+        im.alt = ""; im.decoding = "async";
+        // The feed's own first-screen photos first; the others at low priority, after the page has painted.
+        if (!it.tile) im.fetchPriority = "low";
+        im.src = it.src;
         // Shown once it has loaded, growing in from a point (photos are never see-through).
         const p = { ...it, im, x: Math.cos(th) * r * depth, y: y * depth, z: Math.sin(th) * r * depth, k: 0, up: (y || (i % 2 ? 1 : -1)) > 0 ? 1 : -1 };
         // Only once it's decoded and ready to paint, so no empty grey square ever shows.
