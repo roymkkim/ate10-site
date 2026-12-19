@@ -50,9 +50,13 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 var(--edge) 40px; }
   font-size: 13px; line-height: 1.25; }
 .tile .cap b { display: block; font-weight: 600; font-size: 15px; }
 .tile .cap span { opacity: .85; }
-.score { position: absolute; right: 10px; bottom: 10px; width: 36px; height: 36px; border-radius: 50%; color: var(--score-ink);
-  font: 600 14px/36px "General Sans", sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
-.score.big { width: 48px; height: 48px; font-size: 18px; line-height: 48px; right: 14px; bottom: 14px; }
+/* The score: its figures centred in the circle by their ink. A line box centres the type's em, and its figures sit
+   low in it (about 2px at 18px), so the box centres them and they lift by a touch of padding beneath. */
+.score { position: absolute; right: 10px; bottom: 10px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; padding-bottom: .07em; border-radius: 50%; color: var(--score-ink);
+  font: 600 14px/1 "General Sans", sans-serif; font-variant-numeric: tabular-nums; }
+.score[hidden] { display: none; }
+.score.big { width: 48px; height: 48px; font-size: 18px; right: 14px; bottom: 14px; }
 .tile:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 /* Buttons. */
