@@ -320,14 +320,36 @@ const BALL_CSS = `
     background: radial-gradient(circle at 34% 30%, color-mix(in srgb, #fff 55%, var(--c)) 0, var(--c) 46%, color-mix(in srgb, #000 22%, var(--c)) 100%);
     box-shadow: inset -1px -1.5px 2px rgba(0,0,0,.12); transition: background-color .2s; }
   .ball b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 9.5px/1 "General Sans", sans-serif;
-    letter-spacing: -.04em; color: var(--score-ink); transform: translate3d(var(--x, 0), var(--y, 0), 0) rotateY(var(--ry, 0)) rotateX(var(--rx, 0)) scale(var(--k, 1)); }
+    letter-spacing: -.04em; color: var(--score-ink);
+    transform: translate(var(--cx, 0), var(--cy, 0)) translate3d(var(--x, 0), var(--y, 0), 0) rotateY(var(--ry, 0)) rotateX(var(--rx, 0)) scale(var(--k, 1)); }
   .ball.pop { animation: pop .18s ease-out; }
   @keyframes pop { 50% { transform: scale(1.18); } }
-  @media (prefers-reduced-motion: reduce) { .ball b { transform: none; } }`;
+  @media (prefers-reduced-motion: reduce) { .ball b { transform: translate(var(--cx, 0), var(--cy, 0)); } }`;
 const BALL_JS = `
   {
     const ball = document.getElementById("ball"), n = document.getElementById("ball-n"), tones = ${JSON.stringify(BALL_TONES)};
     if (ball) {
+      // Each number centred by its ink, not its text box (a type's figures sit low and a "1" leans right, which
+      // at this size reads as off-centre): measured once per figure in the page's own font, then shifted by the
+      // difference.
+      const ink = {};
+      const centre = () => {
+        const text = n.textContent;
+        if (!ink[text]) {
+          const cs = getComputedStyle(n), c = document.createElement("canvas").getContext("2d");
+          c.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+          if ("letterSpacing" in c) c.letterSpacing = cs.letterSpacing;
+          const m = c.measureText(text);
+          // Horizontal: the ink's middle from the advance's middle (each figure its own). Vertical: General Sans's
+          // figures all stand the same height, sitting a touch low in their line (measured: 3.5% of the size), so
+          // they all lift by that.
+          const dx = (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2 - m.width / 2;
+          ink[text] = [-dx, -parseFloat(cs.fontSize) * .035];
+        }
+        ball.style.setProperty("--cx", ink[text][0].toFixed(2) + "px");
+        ball.style.setProperty("--cy", ink[text][1].toFixed(2) + "px");
+      };
+      (document.fonts?.ready || Promise.resolve()).then(centre);
       // The face turns toward the mouse: the number slides toward it on the ball's curve (foreshortened as it nears
       // the edge) and leans the same way.
       // Only a mouse is followed: on a phone the number looks straight ahead (a finger isn't something to watch).
@@ -352,6 +374,7 @@ const BALL_JS = `
         let i = 1;
         const step = () => {
           n.textContent = String(i);
+          centre();
           ball.style.setProperty("--c", tones[i - 1]);
           ball.classList.remove("pop"); void ball.offsetWidth; ball.classList.add("pop");
           if (i < 10) { i++; setTimeout(step, 50 + i * i * 2.2); } else counting = false;
