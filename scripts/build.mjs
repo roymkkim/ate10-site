@@ -485,7 +485,7 @@ function feedPage(c, posts, cities, all) {
     font-size: 32px; line-height: 1.08; font-weight: 500; letter-spacing: -.03em; text-align: center; text-wrap: balance; transform-origin: 50% 0; }
   /* The numbers tick up: each holds its final width the whole time (so the line never reflows), counting in
      even-width figures and settling into the type's own at the end. */
-  .num { display: inline-block; text-align: center; }
+  .num { display: inline-block; text-align: center; white-space: nowrap; }
   .num.counting { font-variant-numeric: tabular-nums; }
   .cloud .hint { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 28px); transform: translateX(-50%); color: var(--ink3);
     line-height: 0; animation: nudge 1.8s ease-in-out infinite; }
@@ -526,14 +526,16 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
 {
   // The intro's numbers count up from 0 over a second and a half, quick at first and easing into their figures.
   const nums = [...document.querySelectorAll(".cloud .num")];
-  nums.forEach((el) => { el.style.width = el.getBoundingClientRect().width + "px"; el.classList.add("counting"); el.textContent = "0"; });
+  // Measured with the counting digits (all one width), not the final figure's own: "110" set normally is narrower
+  // than "109" in even-width digits, and the overflow ate the space after the number.
+  nums.forEach((el) => { el.classList.add("counting"); el.style.width = el.getBoundingClientRect().width + "px"; el.textContent = "0"; });
   const show = (el, v) => { el.textContent = v.toLocaleString("en-US"); };
   let settled = false;
   const settle = () => { if (settled) return; settled = true; nums.forEach((el) => { show(el, Number(el.dataset.n)); el.classList.remove("counting"); el.style.width = ""; }); };
   // Hold each number's width in the page's own font (measured once the font is in, not in the fallback before it).
   document.fonts?.ready.then(() => { if (settled) return; nums.forEach((el) => {
-    const was = el.textContent; el.style.width = ""; el.classList.remove("counting"); el.textContent = Number(el.dataset.n).toLocaleString("en-US");
-    el.style.width = el.getBoundingClientRect().width + "px"; el.classList.add("counting"); el.textContent = was; }); });
+    const was = el.textContent; el.style.width = ""; el.textContent = Number(el.dataset.n).toLocaleString("en-US");
+    el.style.width = el.getBoundingClientRect().width + "px"; el.textContent = was; }); });
   const t0 = performance.now() + 400, T = 1500;
   const tick = (now) => {
     if (settled) return;
