@@ -532,7 +532,7 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
     const final = Number(el.dataset.n).toLocaleString("en-US"), was = el.textContent;
     el.style.width = "";
     let w = 0;
-    for (const d of "0123456789") { el.textContent = final.replace(/\d/g, d); w = Math.max(w, el.scrollWidth); }
+    for (const d of "0123456789") { el.textContent = final.replace(/[0-9]/g, d); w = Math.max(w, el.scrollWidth); }
     el.textContent = was;
     el.style.width = w + 1 + "px"; // layout width, not the on-screen box: the intro scales the title as it plays
   };
