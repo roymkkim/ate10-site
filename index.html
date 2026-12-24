@@ -200,9 +200,9 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
     const final = Number(el.dataset.n).toLocaleString("en-US"), was = el.textContent;
     el.style.width = "";
     let w = 0;
-    for (const d of "0123456789") { el.textContent = final.replace(/d/g, d); w = Math.max(w, el.getBoundingClientRect().width); }
+    for (const d of "0123456789") { el.textContent = final.replace(/d/g, d); w = Math.max(w, el.scrollWidth); }
     el.textContent = was;
-    el.style.width = Math.ceil(w) + "px";
+    el.style.width = w + 1 + "px"; // layout width, not the on-screen box: the intro scales the title as it plays
   };
   nums.forEach((el) => { el.classList.add("counting"); hold(el); el.textContent = "0"; });
   const show = (el, v) => { el.textContent = v.toLocaleString("en-US"); };
