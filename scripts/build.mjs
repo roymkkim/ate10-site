@@ -710,7 +710,12 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
 // MARK: Build
 
 async function main() {
-  const posts = tidy(await load());
+  const rows = await load();
+  const posts = tidy(rows);
+  const kept = new Set(posts.map((p) => p.id));
+  console.log(`web_feed gave ${rows.length} rows, newest ${rows.map((r) => r.created_at).sort().pop()}`);
+  for (const r of rows.filter((r) => !kept.has(r.id)).slice(0, 20))
+    console.log("dropped:", JSON.stringify({ at: r.created_at, name: r.name, place: r.place, city: r.city, lat: r.lat, lng: r.lng, photo: String(r.photo ?? "").slice(0, 30), dish: !!r.dish_id, id: !!r.id }));
   if (!posts.length) throw new Error("web_feed returned no posts: not replacing the site with an empty one");
 
   // Cities, most posts first.
