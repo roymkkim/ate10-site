@@ -33,8 +33,11 @@ const LOGO = `<svg viewBox="0 0 832.34 401.38" width="59" height="28" aria-hidde
 async function load() {
   const at = process.argv.indexOf("--data");
   if (at > 0) return JSON.parse(await readFile(process.argv[at + 1], "utf8"));
-  const url = `${SUPABASE}/rest/v1/web_feed?select=*&order=created_at.desc&limit=5000`;
-  const res = await fetch(url, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
+  // A filter on the current time makes every request's address new, so no cache between here and the database can
+  // hand back an old copy (one did, from Dec 19 to 23: the site kept rebuilding the same 99 posts).
+  const now = encodeURIComponent(new Date().toISOString());
+  const url = `${SUPABASE}/rest/v1/web_feed?select=*&order=created_at.desc&limit=5000&created_at=lte.${now}`;
+  const res = await fetch(url, { cache: "no-store", headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Cache-Control": "no-cache" } });
   if (!res.ok) throw new Error(`web_feed: ${res.status} ${await res.text()}`);
   return res.json();
 }
