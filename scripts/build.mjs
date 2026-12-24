@@ -526,20 +526,30 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
 {
   // The intro's numbers count up from 0 over a second and a half, quick at first and easing into their figures.
   const nums = [...document.querySelectorAll(".cloud .num")];
-  // Each number holds the width of its widest possible figure while it counts: the font's digits aren't one width,
-  // so "109" is wider than "110", and a slot sized to the final figure let it run into the word after it.
+  // Each number holds the width of the widest figure it will pass through while it counts: the font's digits aren't
+  // one width, so "109" is wider than "110", and a slot sized to the final figure let it run into the word after it.
+  // Layout widths (scrollWidth), not on-screen boxes: the intro scales the title as it plays.
+  const steps = (n) => { const out = new Set(); for (let i = 0; i <= 400; i++) out.add(Math.round(n * i / 400)); return out; };
   const hold = (el) => {
-    const final = Number(el.dataset.n).toLocaleString("en-US"), was = el.textContent;
+    const was = el.textContent;
     el.style.width = "";
     let w = 0;
-    for (const d of "0123456789") { el.textContent = final.replace(/[0-9]/g, d); w = Math.max(w, el.scrollWidth); }
+    for (const v of steps(Number(el.dataset.n))) { el.textContent = v.toLocaleString("en-US"); w = Math.max(w, el.scrollWidth); }
     el.textContent = was;
-    el.style.width = w + 1 + "px"; // layout width, not the on-screen box: the intro scales the title as it plays
+    el.style.width = w + 1 + "px";
   };
   nums.forEach((el) => { el.classList.add("counting"); hold(el); el.textContent = "0"; });
   const show = (el, v) => { el.textContent = v.toLocaleString("en-US"); };
   let settled = false;
-  const settle = () => { if (settled) return; settled = true; nums.forEach((el) => { show(el, Number(el.dataset.n)); el.classList.remove("counting"); el.style.width = ""; }); };
+  // On landing, the slot eases from its held width to the final figure's, so the words beside it close in gently.
+  const settle = () => { if (settled) return; settled = true; nums.forEach((el) => {
+    show(el, Number(el.dataset.n)); el.classList.remove("counting");
+    const held = el.style.width; el.style.width = ""; const end = el.scrollWidth; el.style.width = held;
+    if (!held || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.style.width = ""; return; }
+    el.getBoundingClientRect();
+    el.style.transition = "width .35s cubic-bezier(.2,.7,.2,1)"; el.style.width = end + "px";
+    setTimeout(() => { el.style.transition = ""; el.style.width = ""; }, 400);
+  }); };
   // Hold each number's width in the page's own font (measured once the font is in, not in the fallback before it).
   document.fonts?.ready.then(() => { if (settled) return; nums.forEach((el) => {
     hold(el); }); });
