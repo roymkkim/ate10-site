@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ate10</title>
+  <title>ate10</title>
   <style>
     body { margin: 0; background: #f4f1ec; color: #1c1c1c; font: 16px/1.5 "Avenir Next", "Segoe UI", sans-serif; }
     main { max-width: 640px; margin: 0 auto; padding: 72px 20px; }
@@ -24,10 +24,10 @@
 </head>
 <body>
   <main>
-    <h1>Ate10</h1>
+    <h1>ate10</h1>
     <p id="line">This page isn't here.</p>
-    <a id="open" class="open" href="/" hidden>Open in Ate10</a>
-    <p id="get" hidden><a href="https://apps.apple.com/us/app/ate10/id6818437642">Don't have Ate10? Get it free on the App Store</a></p>
+    <a id="open" class="open" href="/" hidden>Open in ate10</a>
+    <p id="get" hidden><a href="https://apps.apple.com/us/app/ate10/id6818437642">Don't have ate10? Get it free on the App Store</a></p>
     <nav>
       <a href="/">Home</a>
       <a href="/privacy.html">Privacy Policy</a>
@@ -35,20 +35,20 @@
     </nav>
   </main>
   <script>
-    // Shared links (ate10.com/dish/…, /u/…, /picks/…, /lists/…) open the app directly on an iPhone with Ate10 installed.
+    // Shared links (ate10.com/dish/…, /u/…, /picks/…, /lists/…) open the app directly on an iPhone with ate10 installed.
     // Anyone who lands here instead (no app yet, or another device) gets a button that tries the app's own link.
     (function () {
       var m = location.pathname.match(/^\/(dish|d|u|picks|lists)\/([^/?#]+)/);
       if (!m) return;
       var kind = m[1] === "d" ? "dish" : m[1];
       var what = { dish: "a dish", u: "a profile", picks: "a pick", lists: "a list" }[kind];
-      document.getElementById("line").textContent = "Someone shared " + what + " on Ate10. Open it in the app on your iPhone.";
+      document.getElementById("line").textContent = "Someone shared " + what + " on ate10. Open it in the app on your iPhone.";
       var open = document.getElementById("open");
       open.href = "social.ate://" + kind + "/" + m[2];
       open.hidden = false;
       // Someone invited who hasn't got the app yet: the way to get it.
       document.getElementById("get").hidden = false;
-      document.title = "Ate10";
+      document.title = "ate10";
     })();
   </script>
 </body>

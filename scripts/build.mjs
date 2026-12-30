@@ -111,7 +111,7 @@ function head({ title, description, path, image, root, extra = "", appArg, logo 
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${SITE}${path}">
 <meta name="apple-itunes-app" content="app-id=${APP_ID}${appArg ? `, app-argument=${esc(appArg)}` : ""}">
-<meta property="og:site_name" content="Ate10">
+<meta property="og:site_name" content="ate10">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
@@ -134,7 +134,7 @@ ${extra}
 </head>
 <body>
 <header class="bar">
-  <a class="logo" href="${root}" aria-label="Ate10 home">${logo}</a>
+  <a class="logo" href="${root}" aria-label="ate10 home">${logo}</a>
 ${store ? `  <a class="store" href="${APP_URL}" target="_blank" rel="noopener">${badge()}</a>
 ` : ""}</header>
 `;
@@ -142,7 +142,7 @@ ${store ? `  <a class="store" href="${APP_URL}" target="_blank" rel="noopener">$
 
 function foot(root) {
   return `<footer class="foot">
-  <a href="${APP_URL}" target="_blank" rel="noopener">Get Ate10</a>
+  <a href="${APP_URL}" target="_blank" rel="noopener">Get ate10</a>
   <a href="${root}privacy.html">Privacy</a>
   <a href="${root}terms.html">Terms</a>
   <a href="${root}support.html">Support</a>
@@ -198,8 +198,8 @@ function dishPage(d, more) {
     image: d.posts.map((x) => x.photo).slice(0, 5),
     hasMenu: { "@type": "Menu", hasMenuSection: { "@type": "MenuSection", hasMenuItem: { "@type": "MenuItem", name: p.name } } },
   };
-  const title = `${p.name} at ${p.place}, ${cityName(p)} · Ate10`;
-  const description = `${p.name} at ${p.place} in ${cityName(p)}${avg != null ? `, rated ${label(avg)} out of 10` : ""} on Ate10. See the photos, then get directions.`;
+  const title = `${p.name} at ${p.place}, ${cityName(p)} · ate10`;
+  const description = `${p.name} at ${p.place} in ${cityName(p)}${avg != null ? `, rated ${label(avg)} out of 10` : ""} on ate10. See the photos, then get directions.`;
   return (
     head({
       title,
@@ -231,7 +231,7 @@ ${more.length ? `<h2>More in ${esc(p.city)}</h2>${grid(more, root)}` : ""}
 
 
 // MARK: Roy's page (/u/roy)
-// The maker's own page: a few lines about Ate10, then everything he's posted that web_feed shows (real restaurants
+// The maker's own page: a few lines about ate10, then everything he's posted that web_feed shows (real restaurants
 // only), best first, one city at a time. web_feed carries no account, so his posts are the ones whose photo sits in
 // his photo folder (photos/<his user id>/...).
 
@@ -257,8 +257,8 @@ function royPage(mine) {
   const top = [...mine].sort(best)[0];
   return (
     head({
-      title: "Roy Kim (@roy) · Ate10",
-      description: `Everything Roy Kim, who makes Ate10, has eaten and rated: ${mine.length} dishes${first ? `, best first, from ${cities.slice(0, 3).map((c) => c.name).join(", ")}` : ""}.`,
+      title: "Roy Kim (@roy) · ate10",
+      description: `Everything Roy Kim, who makes ate10, has eaten and rated: ${mine.length} dishes${first ? `, best first, from ${cities.slice(0, 3).map((c) => c.name).join(", ")}` : ""}.`,
       path: `/u/${ROY.handle}`,
       image: top?.photo,
       root,
@@ -280,7 +280,7 @@ function royPage(mine) {
     `<main>
 <section class="bio">
   <div class="me"><img src="${esc(ROY.face)}" alt="Roy Kim"><div><h1>Roy Kim</h1><p>@${ROY.handle}</p></div></div>
-  <p>Camera eats first. I take a photo of every dish before I dig in, so I built Ate10 to remember what I ate, not just where. It’s a place to rate dishes out of 10, discover what people nearby are actually eating, and find your next great bite.</p>
+  <p>Camera eats first. I take a photo of every dish before I dig in, so I built ate10 to remember what I ate, not just where. It’s a place to rate dishes out of 10, discover what people nearby are actually eating, and find your next great bite.</p>
 </section>
 <h2 class="had">Everything I've had, best first</h2>
 <nav class="chips" aria-label="Cities">${cities
@@ -423,10 +423,10 @@ function feedPage(c, posts, cities, all) {
   }
   return (
     head({
-      title: c.key ? `Best dishes in ${c.name} · Ate10` : "Ate10 · What people are eating",
+      title: c.key ? `Best dishes in ${c.name} · ate10` : "ate10 · What people are eating",
       description: c.key
-        ? `${posts.length} dish${posts.length === 1 ? "" : "es"} rated in ${c.name} on Ate10: what to order at ${[...new Set(posts.map((p) => p.place))].slice(0, 3).join(", ")} and more.`
-        : "Real dishes rated by real people at restaurants near you. See what to order, then get Ate10 to rate your own.",
+        ? `${posts.length} dish${posts.length === 1 ? "" : "es"} rated in ${c.name} on ate10: what to order at ${[...new Set(posts.map((p) => p.place))].slice(0, 3).join(", ")} and more.`
+        : "Real dishes rated by real people at restaurants near you. See what to order, then get ate10 to rate your own.",
       logo: LOGO_BALL,
       store: false,
       path: c.key ? `/city/${c.key}/` : `/`,
@@ -451,7 +451,7 @@ function feedPage(c, posts, cities, all) {
   /* One rhythm, in steps of 8: the bar to the title 40 (56 wide), the title to the cities 16, the cities to the
      feed 24 (32 wide), the cities' own line box kept tight so each gap is what it says. */
   .lead { padding: 48px 0 0; text-align: center; }
-  /* The first tile is Ate10's own: the app icon, a line, the App Store badge, on the feed's soft grey. */
+  /* The first tile is ate10's own: the app icon, a line, the App Store badge, on the feed's soft grey. */
   .tile.app { display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 3 / 4; padding: 18px; background: var(--soft); color: var(--ink); }
   .tile.app { text-decoration: none; }
   /* Until the icon and Apple's badge arrive, their shapes hold the place (ghosts in a darker grey), so the tile
@@ -512,7 +512,7 @@ function feedPage(c, posts, cities, all) {
 <nav class="cities" aria-label="Cities"><a href="${root}"${c.key ? "" : ' aria-current="page"'}>Everywhere</a>${cities
       .map((k) => `<a href="${root}city/${k.key}/"${k.key === c.key ? ' aria-current="page"' : ""}>${esc(k.city)}</a>`)
       .join("")}</nav>
-${grid(posts, root, true).replace('<div class="grid" id="grid">', `<div class="grid" id="grid"><a class="tile app" id="app-tile" data-a="0.75" href="${APP_URL}" target="_blank" rel="noopener" aria-label="Get Ate10 on the App Store"><img class="icon" src="${root}assets/icon.png" alt="" width="52" height="52" fetchpriority="high"><span><p>Rate every dish you eat, out of 10.</p><span class="get">${badge().replace("<img ", '<img fetchpriority="high" ')}</span></span></a>`)}
+${grid(posts, root, true).replace('<div class="grid" id="grid">', `<div class="grid" id="grid"><a class="tile app" id="app-tile" data-a="0.75" href="${APP_URL}" target="_blank" rel="noopener" aria-label="Get ate10 on the App Store"><img class="icon" src="${root}assets/icon.png" alt="" width="52" height="52" fetchpriority="high"><span><p>Rate every dish you eat, out of 10.</p><span class="get">${badge().replace("<img ", '<img fetchpriority="high" ')}</span></span></a>`)}
 </main>
 <script>${BALL_JS}
 {

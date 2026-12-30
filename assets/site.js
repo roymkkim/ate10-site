@@ -145,7 +145,7 @@
     e.preventDefault();
     show(tile, e.detail === 0);
     history.pushState({ modal: true }, "", tile.href);
-    document.title = tile.dataset.name + " at " + tile.dataset.place + " · Ate10";
+    document.title = tile.dataset.name + " at " + tile.dataset.place + " · ate10";
     opened = true;
   });
 
