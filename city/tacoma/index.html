@@ -33,19 +33,6 @@
 <link rel="preload" as="image" href="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" fetchpriority="high">
 <style>
   :root { --paper: #fff; --soft: #f2f2f2; }
-  .logo { display: inline-flex; }
-  .mark { position: relative; display: inline-block; width: 58.7px; height: 28.3px; }
-  .mark svg { display: block; width: 40.6px; height: 28.3px; }
-  /* The ball: lit from the top left (a highlight, the colour, a darker rim), the number on its face. */
-  .ball { position: absolute; left: 42.3px; top: 0; width: 17px; height: 17px; border-radius: 50%; perspective: 60px; cursor: pointer;
-    background: radial-gradient(circle at 34% 30%, color-mix(in srgb, #fff 55%, var(--c)) 0, var(--c) 46%, color-mix(in srgb, #000 22%, var(--c)) 100%);
-    box-shadow: inset -1px -1.5px 2px rgba(0,0,0,.12); transition: background-color .2s; }
-  .ball b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 9.5px/1 "General Sans", sans-serif;
-    letter-spacing: -.04em; color: var(--score-ink);
-    transform: translate(var(--cx, 0), var(--cy, 0)) translate3d(var(--x, 0), var(--y, 0), 0) rotateY(var(--ry, 0)) rotateX(var(--rx, 0)) scale(var(--k, 1)); }
-  .ball.pop { animation: pop .18s ease-out; }
-  @keyframes pop { 50% { transform: scale(1.18); } }
-  @media (prefers-reduced-motion: reduce) { .ball b { transform: translate(var(--cx, 0), var(--cy, 0)); } }
   body { background: #fff; }
   /* The bar: just the wordmark, centred (the App Store badge is the feed's first tile). */
   /* The bar: the app's profile glass. No white wash: the feed slides under it and goes progressively softer toward
@@ -65,12 +52,12 @@
   .tile.app { text-decoration: none; }
   /* Until the icon and Apple's badge arrive, their shapes hold the place (ghosts in a darker grey), so the tile
      never shows half-empty. */
-  .tile.app .icon { width: 52px; height: 52px; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); background: #e4e4e4; }
+  .tile.app .icon { width: 64px; height: 64px; border-radius: 14.5px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); background: #e4e4e4; }
   .tile.app .get img { border-radius: 7px; background: #e4e4e4; }
   .tile.app p { margin: 0; font-size: 19px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-wrap: balance; }
   .tile.app .get { display: inline-block; margin-top: 14px; line-height: 0; }
   .tile.app .get img { height: 40px; width: 120px; }
-  @media (min-width: 720px) { .tile.app { padding: 22px; } .tile.app p { font-size: 22px; } }
+  @media (min-width: 720px) { .tile.app { padding: 22px; } .tile.app p { font-size: 22px; } .tile.app .icon { width: 80px; height: 80px; border-radius: 18px; } }
   .lead h1 { margin: 0 auto; max-width: 14em; text-wrap: balance; font-size: 30px; line-height: 1.08; font-weight: 500; letter-spacing: -.028em; }
   .cities { display: flex; justify-content: safe center; gap: 22px; overflow-x: auto; margin: 28px 0 24px; padding: 0; line-height: 20px; scrollbar-width: none; font-size: 15px; letter-spacing: -.005em; }
   .cities::-webkit-scrollbar { display: none; }
@@ -113,7 +100,7 @@
 </head>
 <body>
 <header class="bar">
-  <a class="logo" href="../../" aria-label="ate10 home"><span class="mark"><svg viewBox="0 0 576 401.38" width="40.6" height="28.3" aria-hidden="true"><path fill="currentColor" d="M209.68 360.94V347.83H194.7V358.32C194.7 360.94 194.33 363.19 194.33 365.43C193.58 374.79 189.84 379.29 184.59 380.41C183.85 380.78 182.72 380.78 181.97 380.78C174.48 380.78 170.37 376.29 170.37 363.19V278.19C170.37 275.57 170.37 273.32 169.99 270.7C168.49 223.9 141.16 204.8 89.11 204.8C36.69 204.8 8.24 229.14 6.74 251.23C6.37 251.98 6.37 252.73 6.37 253.48C6.37 264.71 12.73 272.57 20.97 275.2C23.96 276.69 27.33 277.44 31.08 277.44C43.81 277.44 55.04 270.7 55.04 255.72C55.04 247.49 50.55 241.12 43.43 238.88C41.56 237.75 38.94 237 36.32 237C43.06 230.64 53.92 224.27 70.77 223.15C72.27 222.77 73.39 222.77 74.89 222.77C107.09 222.77 120.19 240 121.32 260.22V263.59C121.32 278.57 116.45 282.31 51.67 303.28C47.55 304.4 43.43 305.9 39.32 307.4C9.74 317.88 0 333.23 0 355.7C0 380.41 18.35 398.76 48.68 400.63C55.42 401 61.78 401 67.77 400.26C91.36 398.01 110.46 387.52 123.56 371.42H125.43C129.55 386.03 140.41 396.14 159.13 398.76C166.62 400.63 173.74 401 180.85 399.88C199.2 396.89 209.68 384.15 209.68 360.94ZM79.38 377.79C61.41 377.79 48.68 367.68 48.68 347.09C48.68 313.76 86.12 312.26 121.32 294.29V335.1C121.32 339.97 120.57 344.46 119.44 348.96C114.95 366.56 98.85 377.79 79.38 377.79ZM359.08 353.45V333.61H344.1V352.33C344.1 372.55 334.74 379.66 322.01 379.66C308.91 379.66 301.79 372.92 301.79 351.2V225.02H360.2V208.55H301.79V155.38H275.58L271.46 176.35C266.59 202.18 257.61 208.55 239.26 208.55H225.03V225.02H252.74V342.22C252.74 385.65 273.33 401.38 308.91 401.38C342.98 401.38 359.08 383.03 359.08 353.45ZM572.88 335.1H553.41C547.04 363.94 530.57 380.04 503.98 381.91C501.36 382.28 499.12 382.66 496.12 382.66C461.67 382.66 442.2 359.07 440.33 313.01C439.96 309.64 439.96 305.52 439.96 301.78H575.5C575.5 238.13 536.18 204.8 485.64 204.8C431.72 204.8 389.03 240.75 389.03 303.28C389.03 365.43 432.09 401.38 487.51 401.38C535.81 401.38 564.64 376.67 572.88 335.1ZM486.01 221.28C514.09 221.28 529.07 242.25 530.19 285.3H440.33C442.95 242.62 458.68 221.28 486.01 221.28Z"/></svg><span class="ball" id="ball" style="--c:rgb(166,232,58)"><b id="ball-n">10</b></span></span></a>
+  <a class="logo" href="../../" aria-label="ate10 home"><span class="mark"><svg viewBox="34 -692 1490.5 702" width="46.7" height="22" aria-hidden="true"><path fill="currentColor" d="M380 0H493V-336C493 -467 411 -544 271 -544C142 -544 53 -464 45 -341H170C175 -401 211 -436 271 -436C329 -436 363 -401 363 -341V-309C330 -313 304 -315 274 -315C118 -315 34 -259 34 -155C34 -55 108 10 219 10C292 10 345 -16 380 -66ZM165 -159C165 -207 204 -232 283 -232C307 -232 330 -230 363 -225V-187C363 -125 320 -86 249 -86C197 -86 165 -114 165 -159ZM945 -135C925 -124 901 -118 875 -118C825 -118 797 -143 797 -205V-415H950V-534H797V-692H659V-534H551V-415H659V-173C659 -53 728 10 838 10C879 10 911 3 945 -14ZM1267 9C1397 9 1490 -60 1520 -181H1382C1366 -128 1325 -98 1264 -98C1193 -98 1151 -146 1142 -233H1521C1546 -407 1434 -544 1265 -544C1111 -544 1000 -428 1000 -269C1000 -102 1107 9 1267 9ZM1262 -442C1328 -442 1370 -395 1374 -321H1144C1156 -400 1197 -442 1262 -442Z"/></svg><span class="ball" id="ball" style="--c:rgb(166,232,58)"><b id="ball-n">10</b></span></span></a>
 </header>
 <div class="cloud" id="cloud" role="button" tabindex="0" aria-label="See the dishes">
   <div class="space" id="space"></div>
@@ -123,7 +110,7 @@
 <main>
 <section class="lead"><h1>People ate 1 dish in Tacoma.</h1></section>
 <nav class="cities" aria-label="Cities"><a href="../../">Everywhere</a><a href="../../city/los-angeles-ca/">Los Angeles</a><a href="../../city/seattle-wa/">Seattle</a><a href="../../city/san-francisco-ca/">San Francisco</a><a href="../../city/culver-city-ca/">Culver City</a><a href="../../city/new-york-ny/">New York</a><a href="../../city/pasadena-ca/">Pasadena</a><a href="../../city/west-hollywood-ca/">West Hollywood</a><a href="../../city/palo-alto-ca/">Palo Alto</a><a href="../../city/burbank-ca/">Burbank</a><a href="../../city/costa-mesa-ca/">Costa Mesa</a><a href="../../city/daly-city-ca/">Daly City</a><a href="../../city/fremont-ca/">Fremont</a><a href="../../city/los-gatos-ca/">Los Gatos</a><a href="../../city/oakland-ca/">Oakland</a><a href="../../city/redondo-beach-ca/">Redondo Beach</a><a href="../../city/rosemead-ca/">Rosemead</a><a href="../../city/tacoma/" aria-current="page">Tacoma</a></nav>
-<div class="grid" id="grid"><a class="tile app" id="app-tile" data-a="0.75" href="https://apps.apple.com/us/app/ate10/id6818437642" target="_blank" rel="noopener" aria-label="Get ate10 on the App Store"><img class="icon" src="../../assets/icon.png" alt="" width="52" height="52" fetchpriority="high"><span><p>Rate every dish you eat, out of 10.</p><span class="get"><img fetchpriority="high" src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="120" height="40"></span></span></a><a class="tile" href="../../dish/822de6f4-6a18-40fb-a805-fd6da7662d4a/" data-a="1.3333" data-name="Super Deluxe Sushi" data-place="TheKoi Sushi &amp; Sake Bar" data-city="Tacoma" data-score="7.2" data-tone="rgb(255,168,86)" data-photo="https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/0275c3c6-5be1-4fdc-a2a2-11ba99c468bb.jpg" data-maps="https://maps.apple.com/?q=TheKoi%20Sushi%20%26%20Sake%20Bar&amp;ll=47.2472781,-122.4382769" data-when="Nov 26, 2026"><img src="https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/0275c3c6-5be1-4fdc-a2a2-11ba99c468bb.jpg" alt="Super Deluxe Sushi at TheKoi Sushi &amp; Sake Bar" width="600" height="450" loading="lazy" decoding="async"><span class="cap"><q>Good quality 🍣</q><b>Super Deluxe Sushi</b><span>TheKoi Sushi &amp; Sake Bar</span></span><span class="score" style="background:rgb(255,168,86)">7.2</span></a></div>
+<div class="grid" id="grid"><a class="tile app" id="app-tile" data-a="0.75" href="https://apps.apple.com/us/app/ate10/id6818437642" target="_blank" rel="noopener" aria-label="Get ate10 on the App Store"><img class="icon" src="../../assets/icon.png" alt="" width="80" height="80" fetchpriority="high"><span><p>Rate every dish you eat, out of 10.</p><span class="get"><img fetchpriority="high" src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" width="120" height="40"></span></span></a><a class="tile" href="../../dish/822de6f4-6a18-40fb-a805-fd6da7662d4a/" data-a="1.3333" data-name="Super Deluxe Sushi" data-place="TheKoi Sushi &amp; Sake Bar" data-city="Tacoma" data-score="7.2" data-tone="rgb(255,168,86)" data-photo="https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/0275c3c6-5be1-4fdc-a2a2-11ba99c468bb.jpg" data-maps="https://maps.apple.com/?q=TheKoi%20Sushi%20%26%20Sake%20Bar&amp;ll=47.2472781,-122.4382769" data-when="Nov 26, 2026"><img src="https://tadlweejyjxctzihohon.supabase.co/storage/v1/object/public/photos/62fe0a17-07b1-4a68-be07-1de2fc736312/0275c3c6-5be1-4fdc-a2a2-11ba99c468bb.jpg" alt="Super Deluxe Sushi at TheKoi Sushi &amp; Sake Bar" width="600" height="450" loading="lazy" decoding="async"><span class="cap"><q>Good quality 🍣</q><b>Super Deluxe Sushi</b><span>TheKoi Sushi &amp; Sake Bar</span></span><span class="score" style="background:rgb(255,168,86)">7.2</span></a></div>
 </main>
 <script>
   {
@@ -320,6 +307,14 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
           if (p.shown && p.k < 1) p.k = Math.min(1, Math.max(0, (now - p.shown) / 520));
           const g = p.k ? 1 - Math.pow(1 - p.k, 3) : 0;
           p.im.style.transform = "translate3d(" + px + "px," + py + "px," + pz + "px) scale(" + g + ")";
+          // Depth: the farther back, the more ambient (a little blurred, quieter colour, toward the page's white),
+          // never see-through. In 4 steps, set only when a photo crosses one, so the browser isn't refiltering
+          // every photo on every frame.
+          const far = Math.min(1, Math.max(0, (-pz / rz + .15) / 1.15)), step = Math.round(far * 3);
+          if (step !== p.step) {
+            p.step = step;
+            p.im.style.filter = step ? "blur(" + (step * .8).toFixed(1) + "px) saturate(" + (1 - step * .14).toFixed(2) + ") brightness(" + (1 + step * .05).toFixed(2) + ")" : "none";
+          }
         }
         requestAnimationFrame(frame);
       }
@@ -342,9 +337,10 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
           Object.assign(p.im.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px", margin: 0, transform: "none", opacity: op });
           if (p.tile) {
             const to = p.tile.getBoundingClientRect(), k = order.indexOf(p);
+            // Comes into focus as it lands: a far photo's softness clears on the way to its tile.
             p.im.animate([
-              { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px", borderRadius: p.im.style.borderRadius, opacity: op },
-              { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px", borderRadius: "28px", opacity: 1 },
+              { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px", borderRadius: p.im.style.borderRadius, opacity: op, filter: p.im.style.filter || "none" },
+              { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px", borderRadius: "28px", opacity: 1, filter: "none" },
             ], { duration: 900, delay: k * 40, easing: spring, fill: "forwards" });
           } else {
             const cx = innerWidth / 2, cy = innerHeight / 2, mx = from.left + from.width / 2 - cx, my = from.top + from.height / 2 - cy;
