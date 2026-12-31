@@ -312,10 +312,11 @@ ${cities.map((c) => `<div class="grid" data-city="${c.key}"${c === first ? "" : 
 // the sphere's face and turns toward the pointer (in perspective, as if the ball rolled to look at it); a tap counts
 // it up from 1 to 10, each number in its own score colour.
 // "ate" in General Sans Semibold, the app's wordmark face now (the Zodiak serif retired), outlined from the app's own
-// font file; its viewBox is the ink with the baseline at 0, so the CSS below places it by the letters themselves.
-const ATE_D = "M380 0H493V-336C493 -467 411 -544 271 -544C142 -544 53 -464 45 -341H170C175 -401 211 -436 271 -436C329 -436 363 -401 363 -341V-309C330 -313 304 -315 274 -315C118 -315 34 -259 34 -155C34 -55 108 10 219 10C292 10 345 -16 380 -66ZM165 -159C165 -207 204 -232 283 -232C307 -232 330 -230 363 -225V-187C363 -125 320 -86 249 -86C197 -86 165 -114 165 -159ZM945 -135C925 -124 901 -118 875 -118C825 -118 797 -143 797 -205V-415H950V-534H797V-692H659V-534H551V-415H659V-173C659 -53 728 10 838 10C879 10 911 3 945 -14ZM1267 9C1397 9 1490 -60 1520 -181H1382C1366 -128 1325 -98 1264 -98C1193 -98 1151 -146 1142 -233H1521C1546 -407 1434 -544 1265 -544C1111 -544 1000 -428 1000 -269C1000 -102 1107 9 1267 9ZM1262 -442C1328 -442 1370 -395 1374 -321H1144C1156 -400 1197 -442 1262 -442Z";
+// font file with the app's -2% tracking; its viewBox is the ink with the baseline at 0, so the CSS places it by the
+// letters themselves.
+const ATE_D = "M380 0H493V-336C493 -467 411 -544 271 -544C142 -544 53 -464 45 -341H170C175 -401 211 -436 271 -436C329 -436 363 -401 363 -341V-309C330 -313 304 -315 274 -315C118 -315 34 -259 34 -155C34 -55 108 10 219 10C292 10 345 -16 380 -66ZM165 -159C165 -207 204 -232 283 -232C307 -232 330 -230 363 -225V-187C363 -125 320 -86 249 -86C197 -86 165 -114 165 -159ZM925 -135C905 -124 881 -118 855 -118C805 -118 777 -143 777 -205V-415H930V-534H777V-692H639V-534H531V-415H639V-173C639 -53 708 10 818 10C859 10 891 3 925 -14ZM1227 9C1357 9 1450 -60 1480 -181H1342C1326 -128 1285 -98 1224 -98C1153 -98 1111 -146 1102 -233H1481C1506 -407 1394 -544 1225 -544C1071 -544 960 -428 960 -269C960 -102 1067 9 1227 9ZM1222 -442C1288 -442 1330 -395 1334 -321H1104C1116 -400 1157 -442 1222 -442Z";
 const BALL_TONES = Array.from({ length: 10 }, (_, i) => tone(i + 1));
-const LOGO_BALL = `<span class="mark"><svg viewBox="34 -692 1490.5 702" width="46.7" height="22" aria-hidden="true"><path fill="currentColor" d="${ATE_D}"/></svg><span class="ball" id="ball" style="--c:${tone(10)}"><b id="ball-n">10</b></span></span>`;
+const LOGO_BALL = `<span class="mark"><svg viewBox="34 -692 1450.5 702" width="46.1" height="22.3" aria-hidden="true"><path fill="currentColor" d="${ATE_D}"/></svg><span class="ball" id="ball" style="--c:${tone(10)}"><b id="ball-n">10</b></span></span>`;
 // The wordmark's look is in assets/site.css (every page's header); the feed pages add the ball's motion (BALL_JS).
 const BALL_CSS = "";
 const BALL_JS = `
@@ -452,11 +453,15 @@ function feedPage(c, posts, cities, all) {
   .tile.app .get { display: inline-block; margin-top: 14px; line-height: 0; }
   .tile.app .get img { height: 40px; width: 120px; }
   @media (min-width: 720px) { .tile.app { padding: 22px; } .tile.app p { font-size: 22px; } .tile.app .icon { width: 80px; height: 80px; border-radius: 18px; } }
-  .lead h1 { margin: 0 auto; max-width: 14em; text-wrap: balance; font-size: 30px; line-height: 1.08; font-weight: 500; letter-spacing: -.028em; }
-  .cities { display: flex; justify-content: safe center; gap: 22px; overflow-x: auto; margin: 28px 0 24px; padding: 0; line-height: 20px; scrollbar-width: none; font-size: 15px; letter-spacing: -.005em; }
+  .lead h1 { margin: 0 auto; max-width: 14em; text-wrap: balance; font-size: 30px; line-height: 1.1; font-weight: 600; letter-spacing: -.024em; }
+  /* As the app's "Ate Japchae at Home": the joining words a step lighter, so the eye lands on what and where. */
+  h1 .dim { color: #8d8d8d; }
+  .cities { display: flex; justify-content: safe center; gap: 8px; overflow-x: auto; margin: 24px calc(-1 * var(--edge)) 20px; padding: 0 var(--edge); scrollbar-width: none; }
   .cities::-webkit-scrollbar { display: none; }
-  .cities a { flex: none; color: var(--ink3); text-decoration: none; white-space: nowrap; }
-  .cities a[aria-current] { color: var(--ink); }
+  /* The app's chips: a soft capsule, 40 tall, semibold; the one you're on in ink. */
+  .cities a { flex: none; display: flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--soft); color: var(--ink);
+    text-decoration: none; white-space: nowrap; font-size: 15px; font-weight: 600; letter-spacing: -.005em; }
+  .cities a[aria-current] { background: var(--ink); color: #fff; }
   .tile .cap { padding: 48px 54px 12px 14px; background: linear-gradient(transparent, rgba(0,0,0,.42)); }
   .tile .cap b { font-weight: 500; }
   /* What the person said about it, first, as a post reads: two lines at most, then the dish and the place. */
@@ -464,7 +469,7 @@ function feedPage(c, posts, cities, all) {
   .tile .cap q + b { font-size: 13px; }
   .tile:has(q) .cap { padding-top: 72px; background: linear-gradient(transparent, rgba(0,0,0,.58)); }
   .foot { color: var(--ink3); }
-  @media (min-width: 720px) { .lead { padding-top: 64px; } .lead h1 { font-size: 44px; } .cities { margin: 32px 0; } }
+  @media (min-width: 720px) { .lead { padding-top: 64px; } .lead h1 { font-size: 44px; } .cities { margin: 32px calc(-1 * var(--edge)) 28px; } }
 
   /* The intro: the line in the middle, the photos floating round it in 3D. */
   .cloud { position: fixed; inset: 0; z-index: 30; background: #fff; overflow: hidden; perspective: 1100px; touch-action: none; cursor: pointer; }
@@ -472,7 +477,7 @@ function feedPage(c, posts, cities, all) {
   .space { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
   .space img { position: absolute; object-fit: cover; background: var(--soft); will-change: transform; }
   .cloud h1 { position: absolute; left: 50%; top: 50%; width: min(16em, calc(100vw - 48px)); margin: 0; transform: translate(-50%, -50%);
-    font-size: 32px; line-height: 1.08; font-weight: 500; letter-spacing: -.03em; text-align: center; text-wrap: balance; transform-origin: 50% 0; }
+    font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -.024em; text-align: center; text-wrap: balance; transform-origin: 50% 0; }
   /* The numbers tick up: each holds its final width the whole time (so the line never reflows), counting in
      even-width figures and settling into the type's own at the end. */
   .num { display: inline-block; text-align: center; white-space: nowrap; }
@@ -494,11 +499,11 @@ function feedPage(c, posts, cities, all) {
     }) +
     `<div class="cloud" id="cloud" role="button" tabindex="0" aria-label="See the dishes">
   <div class="space" id="space"></div>
-  <h1>People ate <span class="num" data-n="${n}">${n.toLocaleString("en-US")}</span> ${dishes} in ${c.key ? esc(c.city) : `<span class="num" data-n="${x}">${x}</span> ${x === 1 ? "city" : "cities"}`}.</h1>
+  <h1><span class="dim">People ate</span> <span class="num" data-n="${n}">${n.toLocaleString("en-US")}</span> ${dishes} <span class="dim">in</span> ${c.key ? esc(c.city) : `<span class="num" data-n="${x}">${x}</span> ${x === 1 ? "city" : "cities"}`}.</h1>
   <span class="hint" aria-hidden="true"><svg viewBox="0 0 256 256" width="22" height="22"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></span>
 </div>
 <main>
-<section class="lead"><h1>${esc(line)}</h1></section>
+<section class="lead"><h1><span class="dim">People ate</span> ${n.toLocaleString("en-US")} ${dishes} <span class="dim">in</span> ${esc(where)}.</h1></section>
 <nav class="cities" aria-label="Cities"><a href="${root}"${c.key ? "" : ' aria-current="page"'}>Everywhere</a>${cities
       .map((k) => `<a href="${root}city/${k.key}/"${k.key === c.key ? ' aria-current="page"' : ""}>${esc(k.city)}</a>`)
       .join("")}</nav>

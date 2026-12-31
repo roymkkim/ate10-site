@@ -18,16 +18,16 @@ img { display: block; }
 .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
   padding: calc(env(safe-area-inset-top) + 10px) var(--edge) 10px; background: color-mix(in srgb, var(--paper) 88%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px); border-bottom: 1px solid var(--line); }
-/* The wordmark, as the app's header draws it: "ate" in General Sans Semibold (its letters 22px from the t's top to
-   the baseline) and the 10 as a small sphere in the score colours, risen past the t's top like an exponent. */
-.logo { display: inline-flex; color: #000; line-height: 0; }
-.mark { position: relative; display: inline-block; width: 70px; height: 35.5px; }
-.mark svg { position: absolute; left: 0; bottom: 0; display: block; width: 46.7px; height: 22px; }
-/* The ball: lit from the top left (a highlight, the colour, a darker rim), the number on its face. */
-.ball { position: absolute; left: 48.8px; top: 0; width: 21px; height: 21px; border-radius: 50%; perspective: 60px; cursor: pointer;
+/* The wordmark, as the app's header draws it: "ate" in General Sans Semibold (22px from the t's top to the baseline,
+   -2% tracking), then the 10 in its ball beside it, not raised: as tall as the word, centred on it, a tenth of the
+   type's size between them. The ball's light (a highlight to a darker rim) is the site's own. */
+.logo { display: inline-flex; color: #2a2a2a; line-height: 0; }
+.mark { position: relative; display: inline-block; width: 71.7px; height: 22.6px; }
+.mark svg { position: absolute; left: 0; bottom: 0; display: block; width: 46.1px; height: 22.3px; }
+.ball { position: absolute; left: 49.3px; top: 0; width: 22.4px; height: 22.4px; border-radius: 50%; perspective: 60px; cursor: pointer;
   background: radial-gradient(circle at 34% 30%, color-mix(in srgb, #fff 55%, var(--c)) 0, var(--c) 46%, color-mix(in srgb, #000 22%, var(--c)) 100%);
   box-shadow: inset -1px -1.5px 2px rgba(0,0,0,.12); transition: background-color .2s; }
-.ball b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 11.5px/1 "General Sans", sans-serif;
+.ball b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 11.6px/1 "General Sans", sans-serif;
   letter-spacing: -.04em; color: var(--score-ink);
   transform: translate(var(--cx, 0), var(--cy, 0)) translate3d(var(--x, 0), var(--y, 0), 0) rotateY(var(--ry, 0)) rotateX(var(--rx, 0)) scale(var(--k, 1)); }
 .ball.pop { animation: pop .18s ease-out; }
@@ -69,6 +69,12 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 var(--edge) 40px; }
   font: 600 14px/1 "General Sans", sans-serif; font-variant-numeric: tabular-nums; }
 .score[hidden] { display: none; }
 .score.big { width: 48px; height: 48px; font-size: 18px; right: 14px; bottom: 14px; }
+/* In the grid the circle scales with its tile, as the app's: about a quarter of the tile's width (46 on a phone's
+   two columns), its figures and inset in step. */
+.grid .tile { container-type: inline-size; }
+.grid .tile .score { width: clamp(36px, 26cqw, 64px); height: clamp(36px, 26cqw, 64px); font-size: clamp(14px, 8.6cqw, 21px);
+  right: clamp(10px, 5cqw, 16px); bottom: clamp(10px, 5cqw, 16px); }
+.grid .tile .cap { padding-right: calc(clamp(36px, 26cqw, 64px) + 18px); }
 .tile:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 /* Buttons. */
