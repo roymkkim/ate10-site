@@ -489,7 +489,7 @@ function feedPage(c, posts, cities, all) {
   /* Photos on their way to the feed: out of the 3D space, on the page's own plane. */
   .flying { position: fixed; z-index: 31; object-fit: cover; pointer-events: none; }
   /* While the intro shows, the feed waits under it; the photos that fly land as its tiles, and the rest fade in. */
-  .waiting body { overflow: hidden; }
+  .waiting body, .held body { overflow: hidden; }
   .waiting .lead h1, .waiting .cities, .waiting .grid .tile { opacity: 0; }
   .grid .tile.landed .cap, .grid .tile.landed .score { animation: rise .45s ease-out both; }
   .rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
@@ -668,6 +668,14 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
         gone = true;
         window.__rolled?.();
         running = false;
+        // The page holds still until everything has landed: the scroll that set this off (a trackpad's keeps coasting
+        // for a second or two) would otherwise move the page under the flying photos and the title, so they land
+        // where their places were, then jump.
+        doc.classList.add("held");
+        scrollTo(0, 0);
+        const hold = (e) => e.preventDefault();
+        addEventListener("wheel", hold, { passive: false });
+        addEventListener("touchmove", hold, { passive: false });
         const spring = "cubic-bezier(.22,1,.36,1)";
         const order = pts.filter((p) => p.tile).sort((a, b) => a.tile.getBoundingClientRect().top - b.tile.getBoundingClientRect().top);
         pts.forEach((p) => {
@@ -714,6 +722,8 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
           pts.forEach((p) => p.im.remove());
           target.style.visibility = "";
           cloud.hidden = true;
+          removeEventListener("wheel", hold); removeEventListener("touchmove", hold);
+          doc.classList.remove("held");
         }, end);
         // While they fly, the tiles they're landing on stay hidden (no double).
         order.forEach((p) => { p.tile.style.opacity = "0"; });
