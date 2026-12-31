@@ -100,7 +100,7 @@ const maps = (p) => `https://maps.apple.com/?q=${encodeURIComponent(p.place)}&ll
 
 // MARK: Page pieces
 
-function head({ title, description, path, image, root, extra = "", appArg, logo = LOGO, store = true }) {
+function head({ title, description, path, image, root, extra = "", appArg, logo = LOGO_BALL, store = true }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -311,23 +311,13 @@ ${cities.map((c) => `<div class="grid" data-city="${c.key}"${c === first ? "" : 
 // The feed pages' wordmark: "ate" as the app draws it, its 10 a small sphere in the score colours. The number sits on
 // the sphere's face and turns toward the pointer (in perspective, as if the ball rolled to look at it); a tap counts
 // it up from 1 to 10, each number in its own score colour.
-const ATE_PATH = LOGO.match(/d="([^"]+)"/)[1].split("M832.34")[0];
+// "ate" in General Sans Semibold, the app's wordmark face now (the Zodiak serif retired), outlined from the app's own
+// font file; its viewBox is the ink with the baseline at 0, so the CSS below places it by the letters themselves.
+const ATE_D = "M380 0H493V-336C493 -467 411 -544 271 -544C142 -544 53 -464 45 -341H170C175 -401 211 -436 271 -436C329 -436 363 -401 363 -341V-309C330 -313 304 -315 274 -315C118 -315 34 -259 34 -155C34 -55 108 10 219 10C292 10 345 -16 380 -66ZM165 -159C165 -207 204 -232 283 -232C307 -232 330 -230 363 -225V-187C363 -125 320 -86 249 -86C197 -86 165 -114 165 -159ZM945 -135C925 -124 901 -118 875 -118C825 -118 797 -143 797 -205V-415H950V-534H797V-692H659V-534H551V-415H659V-173C659 -53 728 10 838 10C879 10 911 3 945 -14ZM1267 9C1397 9 1490 -60 1520 -181H1382C1366 -128 1325 -98 1264 -98C1193 -98 1151 -146 1142 -233H1521C1546 -407 1434 -544 1265 -544C1111 -544 1000 -428 1000 -269C1000 -102 1107 9 1267 9ZM1262 -442C1328 -442 1370 -395 1374 -321H1144C1156 -400 1197 -442 1262 -442Z";
 const BALL_TONES = Array.from({ length: 10 }, (_, i) => tone(i + 1));
-const LOGO_BALL = `<span class="mark"><svg viewBox="0 0 576 401.38" width="40.6" height="28.3" aria-hidden="true"><path fill="currentColor" d="${ATE_PATH}"/></svg><span class="ball" id="ball" style="--c:${tone(10)}"><b id="ball-n">10</b></span></span>`;
-const BALL_CSS = `
-  .logo { display: inline-flex; }
-  .mark { position: relative; display: inline-block; width: 58.7px; height: 28.3px; }
-  .mark svg { display: block; width: 40.6px; height: 28.3px; }
-  /* The ball: lit from the top left (a highlight, the colour, a darker rim), the number on its face. */
-  .ball { position: absolute; left: 42.3px; top: 0; width: 17px; height: 17px; border-radius: 50%; perspective: 60px; cursor: pointer;
-    background: radial-gradient(circle at 34% 30%, color-mix(in srgb, #fff 55%, var(--c)) 0, var(--c) 46%, color-mix(in srgb, #000 22%, var(--c)) 100%);
-    box-shadow: inset -1px -1.5px 2px rgba(0,0,0,.12); transition: background-color .2s; }
-  .ball b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 9.5px/1 "General Sans", sans-serif;
-    letter-spacing: -.04em; color: var(--score-ink);
-    transform: translate(var(--cx, 0), var(--cy, 0)) translate3d(var(--x, 0), var(--y, 0), 0) rotateY(var(--ry, 0)) rotateX(var(--rx, 0)) scale(var(--k, 1)); }
-  .ball.pop { animation: pop .18s ease-out; }
-  @keyframes pop { 50% { transform: scale(1.18); } }
-  @media (prefers-reduced-motion: reduce) { .ball b { transform: translate(var(--cx, 0), var(--cy, 0)); } }`;
+const LOGO_BALL = `<span class="mark"><svg viewBox="34 -692 1490.5 702" width="46.7" height="22" aria-hidden="true"><path fill="currentColor" d="${ATE_D}"/></svg><span class="ball" id="ball" style="--c:${tone(10)}"><b id="ball-n">10</b></span></span>`;
+// The wordmark's look is in assets/site.css (every page's header); the feed pages add the ball's motion (BALL_JS).
+const BALL_CSS = "";
 const BALL_JS = `
   {
     const ball = document.getElementById("ball"), n = document.getElementById("ball-n"), tones = ${JSON.stringify(BALL_TONES)};
@@ -456,12 +446,12 @@ function feedPage(c, posts, cities, all) {
   .tile.app { text-decoration: none; }
   /* Until the icon and Apple's badge arrive, their shapes hold the place (ghosts in a darker grey), so the tile
      never shows half-empty. */
-  .tile.app .icon { width: 52px; height: 52px; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); background: #e4e4e4; }
+  .tile.app .icon { width: 64px; height: 64px; border-radius: 14.5px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); background: #e4e4e4; }
   .tile.app .get img { border-radius: 7px; background: #e4e4e4; }
   .tile.app p { margin: 0; font-size: 19px; line-height: 1.15; font-weight: 500; letter-spacing: -.02em; text-wrap: balance; }
   .tile.app .get { display: inline-block; margin-top: 14px; line-height: 0; }
   .tile.app .get img { height: 40px; width: 120px; }
-  @media (min-width: 720px) { .tile.app { padding: 22px; } .tile.app p { font-size: 22px; } }
+  @media (min-width: 720px) { .tile.app { padding: 22px; } .tile.app p { font-size: 22px; } .tile.app .icon { width: 80px; height: 80px; border-radius: 18px; } }
   .lead h1 { margin: 0 auto; max-width: 14em; text-wrap: balance; font-size: 30px; line-height: 1.08; font-weight: 500; letter-spacing: -.028em; }
   .cities { display: flex; justify-content: safe center; gap: 22px; overflow-x: auto; margin: 28px 0 24px; padding: 0; line-height: 20px; scrollbar-width: none; font-size: 15px; letter-spacing: -.005em; }
   .cities::-webkit-scrollbar { display: none; }
@@ -512,7 +502,7 @@ function feedPage(c, posts, cities, all) {
 <nav class="cities" aria-label="Cities"><a href="${root}"${c.key ? "" : ' aria-current="page"'}>Everywhere</a>${cities
       .map((k) => `<a href="${root}city/${k.key}/"${k.key === c.key ? ' aria-current="page"' : ""}>${esc(k.city)}</a>`)
       .join("")}</nav>
-${grid(posts, root, true).replace('<div class="grid" id="grid">', `<div class="grid" id="grid"><a class="tile app" id="app-tile" data-a="0.75" href="${APP_URL}" target="_blank" rel="noopener" aria-label="Get ate10 on the App Store"><img class="icon" src="${root}assets/icon.png" alt="" width="52" height="52" fetchpriority="high"><span><p>Rate every dish you eat, out of 10.</p><span class="get">${badge().replace("<img ", '<img fetchpriority="high" ')}</span></span></a>`)}
+${grid(posts, root, true).replace('<div class="grid" id="grid">', `<div class="grid" id="grid"><a class="tile app" id="app-tile" data-a="0.75" href="${APP_URL}" target="_blank" rel="noopener" aria-label="Get ate10 on the App Store"><img class="icon" src="${root}assets/icon.png" alt="" width="80" height="80" fetchpriority="high"><span><p>Rate every dish you eat, out of 10.</p><span class="get">${badge().replace("<img ", '<img fetchpriority="high" ')}</span></span></a>`)}
 </main>
 <script>${BALL_JS}
 {
@@ -652,6 +642,14 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
           if (p.shown && p.k < 1) p.k = Math.min(1, Math.max(0, (now - p.shown) / 520));
           const g = p.k ? 1 - Math.pow(1 - p.k, 3) : 0;
           p.im.style.transform = "translate3d(" + px + "px," + py + "px," + pz + "px) scale(" + g + ")";
+          // Depth: the farther back, the more ambient (a little blurred, quieter colour, toward the page's white),
+          // never see-through. In 4 steps, set only when a photo crosses one, so the browser isn't refiltering
+          // every photo on every frame.
+          const far = Math.min(1, Math.max(0, (-pz / rz + .15) / 1.15)), step = Math.round(far * 3);
+          if (step !== p.step) {
+            p.step = step;
+            p.im.style.filter = step ? "blur(" + (step * .8).toFixed(1) + "px) saturate(" + (1 - step * .14).toFixed(2) + ") brightness(" + (1 + step * .05).toFixed(2) + ")" : "none";
+          }
         }
         requestAnimationFrame(frame);
       }
@@ -674,9 +672,10 @@ document.getElementById("app-tile")?.addEventListener("click", (e) => e.stopProp
           Object.assign(p.im.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px", margin: 0, transform: "none", opacity: op });
           if (p.tile) {
             const to = p.tile.getBoundingClientRect(), k = order.indexOf(p);
+            // Comes into focus as it lands: a far photo's softness clears on the way to its tile.
             p.im.animate([
-              { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px", borderRadius: p.im.style.borderRadius, opacity: op },
-              { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px", borderRadius: "28px", opacity: 1 },
+              { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px", borderRadius: p.im.style.borderRadius, opacity: op, filter: p.im.style.filter || "none" },
+              { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px", borderRadius: "28px", opacity: 1, filter: "none" },
             ], { duration: 900, delay: k * 40, easing: spring, fill: "forwards" });
           } else {
             const cx = innerWidth / 2, cy = innerHeight / 2, mx = from.left + from.width / 2 - cx, my = from.top + from.height / 2 - cy;

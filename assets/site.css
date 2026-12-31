@@ -1,4 +1,4 @@
-/* ate10.com's public feed. The app's look: paper and ink, General Sans, the Zodiak wordmark, score circles. */
+/* ate10.com's public feed. The app's look: paper and ink, General Sans (the wordmark too), score circles. */
 @font-face { font-family: "General Sans"; src: url("../fonts/GeneralSans-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "General Sans"; src: url("../fonts/GeneralSans-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "General Sans"; src: url("../fonts/GeneralSans-Semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
@@ -18,9 +18,21 @@ img { display: block; }
 .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
   padding: calc(env(safe-area-inset-top) + 10px) var(--edge) 10px; background: color-mix(in srgb, var(--paper) 88%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px); border-bottom: 1px solid var(--line); }
-/* The wordmark: the app's own shape (an SVG of the share card's lockup), "ate" 40.6px wide as the app's header draws it. */
-.logo { display: block; color: #000; line-height: 0; }
-.logo svg { display: block; width: 58.7px; height: 28.3px; }
+/* The wordmark, as the app's header draws it: "ate" in General Sans Semibold (its letters 22px from the t's top to
+   the baseline) and the 10 as a small sphere in the score colours, risen past the t's top like an exponent. */
+.logo { display: inline-flex; color: #000; line-height: 0; }
+.mark { position: relative; display: inline-block; width: 70px; height: 35.5px; }
+.mark svg { position: absolute; left: 0; bottom: 0; display: block; width: 46.7px; height: 22px; }
+/* The ball: lit from the top left (a highlight, the colour, a darker rim), the number on its face. */
+.ball { position: absolute; left: 48.8px; top: 0; width: 21px; height: 21px; border-radius: 50%; perspective: 60px; cursor: pointer;
+  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, #fff 55%, var(--c)) 0, var(--c) 46%, color-mix(in srgb, #000 22%, var(--c)) 100%);
+  box-shadow: inset -1px -1.5px 2px rgba(0,0,0,.12); transition: background-color .2s; }
+.ball b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 11.5px/1 "General Sans", sans-serif;
+  letter-spacing: -.04em; color: var(--score-ink);
+  transform: translate(var(--cx, 0), var(--cy, 0)) translate3d(var(--x, 0), var(--y, 0), 0) rotateY(var(--ry, 0)) rotateX(var(--rx, 0)) scale(var(--k, 1)); }
+.ball.pop { animation: pop .18s ease-out; }
+@keyframes pop { 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .ball b { transform: translate(var(--cx, 0), var(--cy, 0)); } }
 .store img { height: 40px; width: auto; }
 
 main { max-width: 1440px; margin: 0 auto; padding: 0 var(--edge) 40px; }
