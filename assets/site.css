@@ -72,6 +72,11 @@ main { max-width: 1440px; margin: 0 auto; padding: 0 var(--edge) 40px; }
 /* In the grid the circle scales with its tile, as the app's: about a quarter of the tile's width (46 on a phone's
    two columns), its figures and inset in step. */
 .grid .tile { container-type: inline-size; }
+/* The tile's corner follows its circle: the circle's radius plus how far in it sits, so the two stay concentric as
+   the circle grows with the tile (28 held only for the smallest circle). The column is the container here: a tile's
+   own container units don't reach its own corners. */
+.grid .col { container-type: inline-size; }
+.grid .tile { border-radius: calc(clamp(36px, 26cqw, 64px) / 2 + clamp(10px, 5cqw, 16px)); }
 .grid .tile .score { width: clamp(36px, 26cqw, 64px); height: clamp(36px, 26cqw, 64px); font-size: clamp(14px, 8.6cqw, 21px);
   right: clamp(10px, 5cqw, 16px); bottom: clamp(10px, 5cqw, 16px); }
 .grid .tile .cap { padding-right: calc(clamp(36px, 26cqw, 64px) + 18px); }
