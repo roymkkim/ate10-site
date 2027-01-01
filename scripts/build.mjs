@@ -74,7 +74,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const slug = (s) => clean(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const cityName = (p) => (p.region ? `${p.city}, ${p.region}` : p.city);
 const cityKey = (p) => slug(p.region ? `${p.city} ${p.region}` : p.city);
-const label = (r) => (r == null ? "" : r.toFixed(1));
+// A perfect score reads "10" (as in the app), never "10.0"; every other one keeps its tenth.
+const label = (r) => (r == null ? "" : r >= 10 ? "10" : r.toFixed(1));
 const month = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 // The photo's shape, width over height: the app's "4:3" is a tall photo (3 wide, 4 high), "wide" a landscape one.
 const aspect = (frame) => (frame === "4:3" ? 3 / 4 : frame === "wide" ? 4 / 3 : 1);
